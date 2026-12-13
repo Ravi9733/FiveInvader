@@ -9,13 +9,14 @@ fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 command -v cmake >/dev/null || fail "CMake is required."
 command -v ninja >/dev/null || fail "Ninja is required."
 command -v python3 >/dev/null || fail "Python 3 is required."
+command -v git >/dev/null || fail "Git is required to fetch repository dependencies."
 
 : "${ANDROID_NDK_HOME:?`ANDROID_NDK_HOME` must point to an installed Android NDK}"
 TOOLCHAIN="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake"
 [[ -f "$TOOLCHAIN" ]] || fail "Android NDK toolchain not found: $TOOLCHAIN"
 
-# CMake consumes these paths as git submodules. Never silently configure with
-# empty placeholder directories: report every absent dependency before building.
+# This fork has .gitmodules entries whose gitlink records are absent from
+# the tree. Fetch only the submodules needed by the Android build.
 required=(
   tools/XenonRecomp
   tools/XenosRecomp
@@ -35,17 +36,30 @@ required=(
   thirdparty/json
   thirdparty/unordered_dense
 )
-missing=()
+
 for path in "${required[@]}"; do
-  if [[ ! -f "$path/CMakeLists.txt" && ! -f "$path/.git" ]]; then
-    missing+=("$path")
+  if [[ -e "$path/.git" || -f "$path/CMakeLists.txt" ]]; then
+    continue
   fi
+
+  module_key="$(git config -f .gitmodules --get-regexp '^submodule\\..*\\.path$' | awk -v wanted="$path" '$2 == wanted { print $1; exit }' || true)"
+  [[ -n "$module_key" ]] || fail "No .gitmodules entry exists for required dependency: $path"
+  module_name="${module_key#submodule.}"
+  module_name="${module_name%.path}"
+  module_url="$(git config -f .gitmodules --get "submodule.${module_name}.url" || true)"
+  [[ -n "$module_url" ]] || fail "No URL is configured for dependency: $path"
+
+  mkdir -p "$(dirname "$path")"
+  if [[ -d "$path" ]] && [[ -n "$(find "$path" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
+    fail "Dependency path exists but is not initialized as a git checkout: $path"
+  fi
+  printf 'Fetching %s from %s...\\n' "$path" "$module_url"
+  git clone --depth 1 --recurse-submodules "$module_url" "$path" || fail "Failed to fetch dependency: $path"
 done
-if (("${#missing[@]}")); then
-  printf 'Missing/uninitialized submodules:\n' >&2
-  printf '  - %s\n' "${missing[@]}" >&2
-  printf '\nRun `git submodule update --init --recursive` from the repository root, then rerun this script.\n' >&2
-  exit 2
+
+if [[ ! -x "$ROOT/thirdparty/vcpkg/vcpkg" ]]; then
+  [[ -f "$ROOT/thirdparty/vcpkg/bootstrap-vcpkg.sh" ]] || fail "vcpkg bootstrap script is missing."
+  (cd "$ROOT/thirdparty/vcpkg" && ./bootstrap-vcpkg.sh -disableMetrics)
 fi
 
 XEX="$ROOT/FiveInvaderLib/private/default.xex"
