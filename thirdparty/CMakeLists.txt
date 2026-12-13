@@ -19,6 +19,11 @@ if (CMAKE_SYSTEM_NAME MATCHES "Linux" OR ANDROID)
     set(PLUME_SDL3_VULKAN_ENABLED OFF CACHE BOOL "" FORCE)
 endif()
 
+if (ANDROID)
+    # SDLActivity loads libSDL2.so before libmain.so.
+    set(SDL_SHARED ON CACHE BOOL "" FORCE)
+endif()
+
 if (WIN32)
     set(PLUME_D3D12_AGILITY_SDK_ENABLED ON CACHE BOOL "")
 endif()
