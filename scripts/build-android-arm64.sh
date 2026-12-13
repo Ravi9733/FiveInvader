@@ -77,7 +77,7 @@ if ! grep -Eiq '545408a7|0x545408a7' "$XEX_INFO"; then
   fail "Staged XEX2 does not identify GTA V Title ID 545408A7."
 fi
 rm -f "$XEX_INFO"
-printf 'GTA V XEX2 Title ID: 545408A7 (verified)\\n'
+printf 'GTA V XEX2 Title ID: 545408A7 (verified)\n'
 
 python3 "$ROOT/tools/check_gta5_recomp_config.py" || fail "GTA V XenonRecomp configuration is invalid."
 
