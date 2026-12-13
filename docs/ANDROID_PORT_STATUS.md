@@ -35,6 +35,10 @@ This branch is the Android bring-up workstream for FiveInvader. It is not yet a 
 
 The CI scaffold has passed Android Java/resource compilation and host resource-embedder checks in runs #55 and #58–#63. Runs #60–#63 also validate the Android SDL window changes and resource-preflight regression check. The ELF dependency checker now has automated positive, missing-dependency, and unreadable-ELF tests; its new CI runs #65–#66 are pending. A full native NDK link, Gradle APK assembly with the native libraries, APK install, and physical-device runtime test have not passed. Do not describe this branch as APK-ready or game-ready until those checks succeed.
 
+## Private executable preparation
+
+See [GTA5_XEX_PREPARATION.md](GTA5_XEX_PREPARATION.md) for the local-only inspection and conversion gate. Retail XEX2 files must not be treated as ready merely because they exist; keep all proprietary game inputs out of Git.
+
 ## Android build and packaging entry point
 
 On a Linux host with CMake, Ninja, Python 3, Git, Gradle, Android SDK, and the Android NDK installed:
