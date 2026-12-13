@@ -16,7 +16,7 @@ This branch is the Android bring-up workstream for FiveInvader. It is not yet a 
 - Avoid desktop-only SDL window-manager queries on Android; pass the SDL window to Plume's SDL Vulkan backend.
 - Treat Android as an always-fullscreen surface and avoid desktop resize/maximize behavior.
 - Keep Android SDL window creation free of desktop fullscreen/maximize flags and skip desktop monitor-switching logic so the activity-owned Vulkan surface is not toggled during initialization.
-- Add a CI regression check that compares every resource embedded by `FiveInvader/CMakeLists.txt` against the Android build script's fail-fast resource preflight.
+- Add CI regression checks for the SAF JNI callback contract, exact CMake-to-preflight resource coverage, and staged Android ELF dependency closure (including packaged dependencies, Android system libraries, and fail-closed handling of unreadable ELF files).
 
 ## Blocking work
 
@@ -33,7 +33,7 @@ This branch is the Android bring-up workstream for FiveInvader. It is not yet a 
 
 ## Verification state
 
-The CI scaffold has passed Android Java/resource compilation and host resource-embedder checks (runs #55, #58, and #59). Android SDL window hardening and resource-preflight regression coverage are being validated in runs #60–#62. A full native NDK link, Gradle APK assembly with the native libraries, APK install, and physical-device runtime test have not passed. Do not describe this branch as APK-ready or game-ready until those checks succeed.
+The CI scaffold has passed Android Java/resource compilation and host resource-embedder checks in runs #55 and #58–#63. Runs #60–#63 also validate the Android SDL window changes and resource-preflight regression check. The ELF dependency checker now has automated positive, missing-dependency, and unreadable-ELF tests; its new CI runs #65–#66 are pending. A full native NDK link, Gradle APK assembly with the native libraries, APK install, and physical-device runtime test have not passed. Do not describe this branch as APK-ready or game-ready until those checks succeed.
 
 ## Android build and packaging entry point
 
@@ -46,4 +46,4 @@ bash scripts/build-android-arm64.sh
 
 The script detects the newest installed NDK under `ANDROID_SDK_ROOT/ndk` (or `ANDROID_HOME`) when `ANDROID_NDK_HOME` is unset, derives the SDK root from the NDK path when possible, fetches required submodules whose gitlink entries are absent from this fork, selects SDL2 branches, bootstraps vcpkg, selects the ARM64 host DXC binary when building on AArch64, and applies Android-specific Plume Vulkan and FFmpeg patches. It then requires the user's local `default.xex` and the missing GTA V-specific resource tree, builds `libmain.so`, stages SDL2 and the NDK C++ runtime, and invokes the Gradle debug APK task.
 
-The Android Gradle project reuses SDL2's Java activity and resources from the SDL2 checkout. The CI scaffold workflow checks shell/Python/JSON syntax and compiles the Android Java/resources separately from the full native build. This is packaging scaffolding only: neither the native build nor APK assembly has been verified yet. The SAF bridge is implemented but still needs physical-device validation. The scaffold CI does not compile the native C++ target or prove the `/proc/self/fd` bridge on-device. Do not put proprietary game executables or extracted game assets in the public repository.
+The Android Gradle project reuses SDL2's Java activity and resources from the SDL2 checkout. The CI scaffold workflow checks shell/Python/JSON syntax, exercises the SAF/resource/ELF preflight regression tests, and compiles the Android Java/resources separately from the full native build. This is packaging scaffolding only: neither the native build nor APK assembly has been verified yet. The SAF bridge is implemented but still needs physical-device validation. The scaffold CI does not compile the native C++ target or prove the `/proc/self/fd` bridge on-device. Do not put proprietary game executables or extracted game assets in the public repository.
