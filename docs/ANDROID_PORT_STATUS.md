@@ -20,11 +20,11 @@ This branch is the Android bring-up workstream for FiveInvader. It is not yet a 
 - Validate the new Android Gradle project, manifest, and SDLActivity packaging on a real Android build.
 - Cross-compile and link every native dependency with the Android NDK. The build script now fetches missing submodule checkouts, uses the vcpkg `arm64-android` triplet, and loads host-side XenonRecomp/XenosRecomp tools separately; this configuration is not yet build-verified.
 - Validate Android update checks and network dependencies (CURL is still linked for update checks).
-- Android installer currently accepts an explicit shared-storage path instead of the desktop native file dialog; Android Storage Access Framework integration remains future work.
+- Android installer currently accepts an explicit shared-storage path instead of the desktop native file dialog. The SDL activity now opens Android's user-controlled all-files access settings because the native picker uses filesystem paths; a Storage Access Framework implementation remains future work.
 - Supply the GTA V-specific `FiveInvaderResources` tree. The checked-in `SanRecompResources` symlink points to MarathonRecompResources, which does not provide the GTA V installer logos/assets required by this target.
 - Supply the project-required GTA V Xbox 360 executable at `FiveInvaderLib/private/default.xex`; it is intentionally excluded from Git.
 - Verify the host-side XenonRecomp ExternalProject, ARM64 DXC launcher, and complete native target compile for `arm64-v8a`.
-- Verify Android installer path entry, storage permissions, update-check URL opening, and SDL activity lifecycle on a physical device.
+- Verify the all-files access flow, Android installer path entry, update-check URL opening, and SDL activity lifecycle on a physical device.
 - Validate SDL Android lifecycle, Vulkan surface/swapchain creation, input, audio, storage, and sustained rendering on a physical device.
 - Confirm the game reaches an actual playable state. An installable launcher APK alone is not gameplay support.
 
