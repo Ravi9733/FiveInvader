@@ -75,6 +75,7 @@ def audit(root: Path, resources_dir: Path | None = None) -> dict:
             "xex2_magic": xex_magic_ok,
             "size": xex.stat().st_size if xex.is_file() else 0,
         },
+        "resource_root": str(resource_root),
         "resource_root_present": resource_root.is_dir(),
         "required_resource_count": len(REQUIRED_RESOURCES),
         "present_resource_count": len(REQUIRED_RESOURCES) - len(missing),
@@ -99,11 +100,11 @@ def main() -> int:
         print(f"XEX2 staged: {'yes' if result['xex']['xex2_magic'] else 'NO (missing or invalid XEX2 magic)'}")
         print(f"Resources present: {result['present_resource_count']}/{result['required_resource_count']}")
         if not result["resource_root_present"]:
-            print(f"Resource directory missing: {resource_root}/")
+            print(f"Resource directory missing: {result['resource_root']}/")
         if result["missing_resources"]:
             print("Missing or empty resources:")
             for path in result["missing_resources"]:
-                print(f"  - {resource_root}/{path}")
+                print(f"  - {result['resource_root']}/{path}")
         if result["invalid_resources"]:
             print("Invalid resource file signatures:")
             for path in result["invalid_resources"]:
