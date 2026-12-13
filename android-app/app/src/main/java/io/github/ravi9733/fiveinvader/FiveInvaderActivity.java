@@ -11,6 +11,7 @@ import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.system.Os;
+import android.system.OsConstants;
 
 import org.libsdl.app.SDLActivity;
 
@@ -116,6 +117,8 @@ public final class FiveInvaderActivity extends SDLActivity {
             if (descriptor == null) {
                 throw new IllegalStateException("The selected document could not be opened.");
             }
+            // ISO and XContent readers need random access; reject provider pipes.
+            Os.lseek(descriptor.getFileDescriptor(), 0, OsConstants.SEEK_CUR);
             String displayName = queryDisplayName(uri);
             String safeName = displayName.replaceAll("[^A-Za-z0-9._-]", "_");
             if (safeName.isEmpty() || safeName.equals(".") || safeName.equals("..")) {
