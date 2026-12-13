@@ -11,6 +11,17 @@
         },
         "freetype",
         "curl",
-        "protobuf"
+        "protobuf",
+        {
+            "name": "ffmpeg",
+            "default-features": false,
+            "features": [
+                "avcodec",
+                "avfilter",
+                "avformat",
+                "swresample",
+                "swscale"
+            ]
+        }
     ]
 }
