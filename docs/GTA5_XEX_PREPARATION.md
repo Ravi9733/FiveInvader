@@ -20,6 +20,16 @@ xex2ool info "/path/to/default.xex"
 
 Confirm the reported title ID is `545408A7`. Stop if it does not match.
 
+## Audit all Android build inputs
+
+Before the full Android build, run this local-only audit from the repository root:
+
+```sh
+python3 tools/check_gta5_android_inputs.py
+```
+
+It reports whether `FiveInvaderLib/private/default.xex` is staged and lists every missing or empty file in `FiveInvaderResources/` in one pass. The Android build script runs the same audit before downloading submodules or bootstrapping vcpkg. The audit never reads or uploads game data.
+
 ## Stage the original XEX2 privately
 
 From the repository root:
