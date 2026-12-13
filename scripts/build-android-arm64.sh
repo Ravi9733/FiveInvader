@@ -66,6 +66,14 @@ do
   esac
 done
 
+# vcpkg manifest mode requires the exact builtin-baseline recorded in
+# vcpkg.json; a shallow default-branch clone does not contain that commit.
+VCPKG_BASELINE="$(python3 -c 'import json; print(json.load(open("vcpkg.json", encoding="utf-8"))["builtin-baseline"])')"
+if ! git -C "$ROOT/thirdparty/vcpkg" cat-file -e "$VCPKG_BASELINE^{commit}" 2>/dev/null; then
+  git -C "$ROOT/thirdparty/vcpkg" fetch --depth=1 origin "$VCPKG_BASELINE"
+fi
+git -C "$ROOT/thirdparty/vcpkg" checkout --detach "$VCPKG_BASELINE"
+
 # The default DXC submodule branch contains x64 binaries only. Use its ARM64
 # Linux build on AArch64 hosts such as the Android/Termux environment.
 DXC_DIR="$ROOT/tools/XenosRecomp/thirdparty/dxc-bin"
