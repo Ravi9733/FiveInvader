@@ -1,5 +1,12 @@
 project("FiveInvader")
 
+set(FIVEINVADER_RESOURCES_DIR "${PROJECT_SOURCE_DIR}/../FiveInvaderResources" CACHE PATH
+    "Directory containing locally supplied FiveInvader UI resources")
+if (NOT IS_ABSOLUTE "${FIVEINVADER_RESOURCES_DIR}")
+    get_filename_component(FIVEINVADER_RESOURCES_DIR "${FIVEINVADER_RESOURCES_DIR}" ABSOLUTE
+        BASE_DIR "${PROJECT_SOURCE_DIR}")
+endif()
+
 if (WIN32)
     option(FIVEINVADER_D3D12 "Add D3D12 support for rendering" ON)
 endif()
@@ -347,7 +354,7 @@ if (WIN32)
     )
 
     # Set Win32 icon path.
-    set(WIN32_ICON_PATH "${PROJECT_SOURCE_DIR}/../FiveInvaderResources/images/game_icon.ico")
+    set(WIN32_ICON_PATH "${FIVEINVADER_RESOURCES_DIR}/images/game_icon.ico")
 
     configure_file("res/win32/res.rc.template" "${CMAKE_BINARY_DIR}/res.rc" @ONLY)
     add_executable(FiveInvader ${FIVEINVADER_CXX_SOURCES} "${CMAKE_BINARY_DIR}/res.rc")
@@ -635,7 +642,7 @@ generate_aggregate_header(
     "${CMAKE_CURRENT_SOURCE_DIR}/api/Liberty.h"
 )
 
-set(RESOURCES_SOURCE_PATH "${PROJECT_SOURCE_DIR}/../FiveInvaderResources")
+set(RESOURCES_SOURCE_PATH "${FIVEINVADER_RESOURCES_DIR}")
 set(RESOURCES_OUTPUT_PATH "${PROJECT_SOURCE_DIR}/res")
 
 ## Miscellaneous ##
