@@ -108,7 +108,7 @@ def main() -> int:
         if result["invalid_resources"]:
             print("Invalid resource file signatures:")
             for path in result["invalid_resources"]:
-                print(f"  - {resource_root}/{path}")
+                print(f"  - {result['resource_root']}/{path}")
         print("Input audit: " + ("READY" if result["ready"] else "BLOCKED"))
     return 0 if result["ready"] else 1
 
