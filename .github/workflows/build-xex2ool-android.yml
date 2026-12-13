@@ -2,6 +2,10 @@ name: Build Android ARM64 XEX2 tool
 
 on:
   workflow_dispatch:
+  push:
+    branches: [android-arm64-port]
+    paths:
+      - '.github/workflows/build-xex2ool-android.yml'
 
 permissions:
   contents: read
