@@ -45,6 +45,15 @@ class InputAuditTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("Input audit: READY", result.stdout)
 
+    def test_wrong_executable_magic_is_rejected(self):
+        self.stage_all()
+        xex = self.root / "FiveInvaderLib/private/default.xex"
+        xex.write_bytes(b"MZ" + bytes(64))
+        result = self.run_audit()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("invalid XEX2 magic", result.stdout)
+        self.assertIn("Input audit: BLOCKED", result.stdout)
+
     def test_empty_resource_is_missing(self):
         self.stage_all()
         from check_gta5_android_inputs import REQUIRED_RESOURCES
