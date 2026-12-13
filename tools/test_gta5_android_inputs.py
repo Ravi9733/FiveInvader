@@ -33,7 +33,8 @@ class InputAuditTests(unittest.TestCase):
         for relative in REQUIRED_RESOURCES:
             path = self.resources / relative
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(b"test-resource")
+            magic = {".dds": b"DDS ", ".bmp": b"BM", ".ogg": b"OggS"}.get(path.suffix, b"")
+            path.write_bytes(magic + b"test-resource")
 
     def test_reports_all_missing_inputs(self):
         result = self.run_audit()
@@ -65,6 +66,16 @@ class InputAuditTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("invalid XEX2 magic", result.stdout)
         self.assertIn("Input audit: BLOCKED", result.stdout)
+
+    def test_invalid_resource_signature_is_rejected(self):
+        self.stage_all()
+        from check_gta5_android_inputs import REQUIRED_RESOURCES
+        bad = self.resources / next(p for p in REQUIRED_RESOURCES if p.endswith(".dds"))
+        bad.write_bytes(b"not a DDS texture")
+        result = self.run_audit()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Invalid resource file signatures", result.stdout)
+        self.assertIn(str(bad.relative_to(self.resources)), result.stdout)
 
     def test_empty_resource_is_missing(self):
         self.stage_all()
