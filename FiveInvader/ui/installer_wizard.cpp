@@ -1105,10 +1105,19 @@ static void PickerStart(bool folderMode)
 #ifdef __ANDROID__
 extern "C" JNIEXPORT void JNICALL
 Java_io_github_ravi9733_fiveinvader_FiveInvaderActivity_nativeOnSafResult(
-    JNIEnv *env, jclass, jstring selectedPath, jboolean, jstring errorMessage)
+    JNIEnv *env, jclass, jstring selectedPath, jboolean folderMode, jstring errorMessage)
 {
     g_currentPickerResults.clear();
     g_currentPickerErrorMessage.clear();
+
+    // Reject stale or mismatched picker callbacks instead of interpreting a folder
+    // result as a source file (or vice versa).
+    if ((folderMode == JNI_TRUE) != g_currentPickerFolderMode)
+    {
+        g_currentPickerErrorMessage = "Android picker returned a result for the wrong selection mode. Please try again.";
+        g_currentPickerResultsReady.store(true, std::memory_order_release);
+        return;
+    }
 
     if (selectedPath != nullptr)
     {
