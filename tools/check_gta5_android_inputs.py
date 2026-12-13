@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 REQUIRED_RESOURCES = (
@@ -48,9 +49,11 @@ REQUIRED_RESOURCES = (
 )
 
 
-def audit(root: Path) -> dict:
+def audit(root: Path, resources_dir: Path | None = None) -> dict:
     xex = root / "FiveInvaderLib/private/default.xex"
-    resource_root = root / "FiveInvaderResources"
+    resource_root = (resources_dir or Path(os.environ.get("FIVEINVADER_RESOURCES_DIR", root / "FiveInvaderResources"))).expanduser()
+    if not resource_root.is_absolute():
+        resource_root = (Path.cwd() / resource_root).resolve()
     missing = [p for p in REQUIRED_RESOURCES
                if not (resource_root / p).is_file()
                or (resource_root / p).stat().st_size == 0]
@@ -74,9 +77,11 @@ def audit(root: Path) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--resources-dir", type=Path,
+                        help="local directory containing the GTA V UI assets (or set FIVEINVADER_RESOURCES_DIR)")
     parser.add_argument("--json", action="store_true", help="print machine-readable JSON")
     args = parser.parse_args()
-    result = audit(args.root.resolve())
+    result = audit(args.root.resolve(), args.resources_dir)
     if args.json:
         print(json.dumps(result, indent=2))
     else:
