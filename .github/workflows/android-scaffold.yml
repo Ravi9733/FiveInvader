@@ -43,7 +43,7 @@ jobs:
       - name: Validate build scripts and metadata
         run: |
           bash -n scripts/build-android-arm64.sh
-          python3 -m py_compile tools/run_dxc.py tools/patch_plume_android.py tools/patch_ffmpeg_android.py
+          python3 -m py_compile tools/run_dxc.py tools/file_to_c_android.py tools/patch_plume_android.py tools/patch_ffmpeg_android.py
           python3 -m json.tool CMakePresets.json >/dev/null
           python3 -m json.tool vcpkg.json >/dev/null
 
