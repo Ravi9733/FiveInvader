@@ -26,7 +26,15 @@ public final class FiveInvaderActivity extends SDLActivity {
             try {
                 startActivity(intent);
             } catch (Exception ignored) {
-                startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+                // Some Android builds do not expose the app-specific settings
+                // screen. Keep the launcher usable if the general settings
+                // fallback is also unavailable; installation can report the
+                // missing storage permission when the user selects a game.
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+                } catch (Exception ignoredFallback) {
+                    // Do not crash the SDL activity during startup.
+                }
             }
         }
     }
