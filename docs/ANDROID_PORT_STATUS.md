@@ -26,3 +26,14 @@ This branch is the Android bring-up workstream for FiveInvader. It is not yet a 
 ## Verification state
 
 No Android Gradle build, NDK link, APK install, or physical-device runtime test has passed yet. Do not describe this branch as APK-ready or game-ready until those checks succeed.
+
+## Native build entry point
+
+On a Linux host with CMake, Ninja, Python 3, and the Android NDK installed:
+
+```sh
+export ANDROID_NDK_HOME=/absolute/path/to/android-ndk
+bash scripts/build-android-arm64.sh
+```
+
+The script checks required submodules and the locally supplied `default.xex` before configuring the `android-arm64` CMake preset. It builds the native `FiveInvader` shared-library target only; it does not package an APK. Do not put proprietary game executables or extracted game assets in the public repository.
