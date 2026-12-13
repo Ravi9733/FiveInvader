@@ -1,6 +1,7 @@
 #include "update_checker.h"
 
 #include <curl/curl.h>
+#include <SDL.h>
 #include <nlohmann/json.hpp>
 
 #include "version.h"
@@ -169,6 +170,8 @@ void UpdateChecker::visitWebsite()
 #elif defined(__APPLE__)
     std::string command = "open " + std::string(VISIT_URL) + " &";
     std::system(command.c_str());
+#elif defined(__ANDROID__)
+    SDL_OpenURL(VISIT_URL);
 #else
     static_assert(false, "Visit website not implemented for this platform.");
 #endif
