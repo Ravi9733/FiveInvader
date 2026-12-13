@@ -19,8 +19,8 @@ TOOLCHAIN="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake"
 required=(
   tools/XenonRecomp
   tools/XenosRecomp
+  thirdparty/vcpkg
   thirdparty/msdf-atlas-gen
-  thirdparty/nativefiledialog-extended
   thirdparty/SDL
   thirdparty/SDL_mixer
   thirdparty/plume
@@ -44,7 +44,7 @@ done
 if (("${#missing[@]}")); then
   printf 'Missing/uninitialized submodules:\n' >&2
   printf '  - %s\n' "${missing[@]}" >&2
-  printf '\nInitialize repository submodules, then rerun this script.\n' >&2
+  printf '\nRun `git submodule update --init --recursive` from the repository root, then rerun this script.\n' >&2
   exit 2
 fi
 
