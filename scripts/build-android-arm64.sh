@@ -57,6 +57,18 @@ for path in "${required[@]}"; do
   git clone --depth 1 --recurse-submodules "$module_url" "$path" || fail "Failed to fetch dependency: $path"
 done
 
+# The default DXC submodule branch contains x64 binaries only. Use the
+# AArch64 Linux DXC binary on ARM64 hosts that build this Android target.
+DXC_DIR="$ROOT/tools/XenosRecomp/thirdparty/dxc-bin"
+case "$(uname -m)" in
+  aarch64|arm64)
+    if [[ -e "$DXC_DIR/.git" ]]; then
+      git -C "$DXC_DIR" fetch --depth=1 origin test/arm64-dxc
+      git -C "$DXC_DIR" checkout --detach FETCH_HEAD
+    fi
+    ;;
+esac
+
 if [[ ! -x "$ROOT/thirdparty/vcpkg/vcpkg" ]]; then
   [[ -f "$ROOT/thirdparty/vcpkg/bootstrap-vcpkg.sh" ]] || fail "vcpkg bootstrap script is missing."
   (cd "$ROOT/thirdparty/vcpkg" && ./bootstrap-vcpkg.sh -disableMetrics)
