@@ -1273,7 +1273,7 @@ static void DrawSourcePickers()
         ImGui::SetNextWindowSize(ImVec2(ImGui::GetIO().DisplaySize.x - Scale(48), 0), ImGuiCond_Always);
         if (ImGui::Begin("Android game storage path", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse))
         {
-            ImGui::TextWrapped("Enter the full path to your extracted GTA V game folder or selected DLC file.");
+            ImGui::TextWrapped("Use Add Files or Add Folder to browse Android storage, or enter a full path to an extracted game folder.");
             ImGui::SetNextItemWidth(-1.0f);
             ImGui::InputText("##android_game_path", g_androidPickerPath, sizeof(g_androidPickerPath));
             if (ImGui::Button("Use this path"))
