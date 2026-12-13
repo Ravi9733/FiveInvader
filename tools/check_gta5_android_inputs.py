@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Report all private GTA V inputs required before starting the Android build.
+
+This check never reads, copies, uploads, or modifies game data. It only checks
+that the owner has staged the private XEX2 file and resource files locally.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+REQUIRED_RESOURCES = (
+    "bc_diff/button_bc_diff.bin",
+    "font/im_font_atlas.bin",
+    "font/im_font_atlas.dds",
+    "images/achievements_menu/trophy.dds",
+    "images/common/button_window.dds",
+    "images/common/controller.dds",
+    "images/common/libertyrecomp.dds",
+    "images/common/kbm.dds",
+    "images/common/main_menu1.dds",
+    "images/common/main_menu7.dds",
+    "images/common/main_menu8.dds",
+    "images/common/main_menu9.dds",
+    "images/common/arrow.dds",
+    "images/common/window.dds",
+    "images/common/select_arrow.dds",
+    "images/installer/gta5_logo.dds",
+    "images/installer/DLC/tlad_logo.dds",
+    "images/installer/DLC/tbogt_logo.dds",
+    "images/installer/install_001.dds",
+    "images/installer/install_002.dds",
+    "images/installer/install_003.dds",
+    "images/installer/install_004.dds",
+    "images/installer/install_005.dds",
+    "images/installer/install_006.dds",
+    "images/installer/install_007.dds",
+    "images/installer/install_008.dds",
+    "images/game_icon.bmp",
+    "music/installer.ogg",
+    "sounds/window_open.ogg",
+    "sounds/window_close.ogg",
+    "sounds/cursor2.ogg",
+    "sounds/deside.ogg",
+    "sounds/move.ogg",
+    "sounds/main_deside.ogg",
+)
+
+
+def audit(root: Path) -> dict:
+    xex = root / "FiveInvaderLib/private/default.xex"
+    resource_root = root / "FiveInvaderResources"
+    missing = [p for p in REQUIRED_RESOURCES
+               if not (resource_root / p).is_file()
+               or (resource_root / p).stat().st_size == 0]
+    return {
+        "xex": {
+            "path": "FiveInvaderLib/private/default.xex",
+            "present": xex.is_file() and xex.stat().st_size > 0,
+            "size": xex.stat().st_size if xex.is_file() else 0,
+        },
+        "resource_root_present": resource_root.is_dir(),
+        "required_resource_count": len(REQUIRED_RESOURCES),
+        "present_resource_count": len(REQUIRED_RESOURCES) - len(missing),
+        "missing_resources": missing,
+        "ready": xex.is_file() and xex.stat().st_size > 0 and not missing,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--json", action="store_true", help="print machine-readable JSON")
+    args = parser.parse_args()
+    result = audit(args.root.resolve())
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        print("GTA V Android private-input audit")
+        print(f"XEX2 staged: {'yes' if result['xex']['present'] else 'NO'}")
+        print(f"Resources present: {result['present_resource_count']}/{result['required_resource_count']}")
+        if not result["resource_root_present"]:
+            print("Resource directory missing: FiveInvaderResources/")
+        if result["missing_resources"]:
+            print("Missing or empty resources:")
+            for path in result["missing_resources"]:
+                print(f"  - FiveInvaderResources/{path}")
+        print("Input audit: " + ("READY" if result["ready"] else "BLOCKED"))
+    return 0 if result["ready"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
