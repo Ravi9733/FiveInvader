@@ -21,6 +21,11 @@
 #include <exports.h>
 #include <sdl_listener.h>
 
+#ifdef __ANDROID__
+#include <SDL_system.h>
+#include <jni.h>
+#endif
+
 #include <res/images/common/libertyrecomp.dds.h>
 #include <res/images/installer/gta5_logo.dds.h>
 #include <res/images/installer/DLC/tlad_logo.dds.h>
@@ -1056,33 +1061,80 @@ static void PickerStart(bool folderMode) {
 #else
 static void PickerStart(bool folderMode)
 {
-    if (g_currentPickerThread != nullptr)
-    {
-        g_currentPickerThread->join();
-        g_currentPickerThread.reset();
-    }
-
     g_currentPickerResults.clear();
+    g_currentPickerErrorMessage.clear();
     g_currentPickerFolderMode = folderMode;
     g_currentPickerResultsReady = false;
     g_currentPickerVisible = true;
 
-    // Android uses an explicit shared-storage path instead of the desktop NFD dialog.
-    // The user can paste a path to an extracted game folder or a game/DLC file.
-    std::filesystem::path selectedPath(g_androidPickerPath);
-    std::error_code ec;
-    if (!selectedPath.empty() && std::filesystem::exists(selectedPath, ec))
+    JNIEnv *env = static_cast<JNIEnv *>(SDL_AndroidGetJNIEnv());
+    jobject activity = static_cast<jobject>(SDL_AndroidGetActivity());
+    if (env == nullptr || activity == nullptr)
     {
-        g_currentPickerResults.push_back(selectedPath);
+        g_currentPickerErrorMessage = "Android file picker is unavailable.";
+        g_currentPickerResultsReady = true;
+        return;
     }
-    else
+
+    jclass activityClass = env->GetObjectClass(activity);
+    jmethodID openPicker = activityClass
+        ? env->GetMethodID(activityClass, "openSafPicker", "(Z)V")
+        : nullptr;
+    if (openPicker != nullptr)
+        env->CallVoidMethod(activity, openPicker, folderMode ? JNI_TRUE : JNI_FALSE);
+
+    if (env->ExceptionCheck())
     {
-        g_currentPickerErrorMessage = "Path not found. Enter a valid Android storage path.";
+        env->ExceptionDescribe();
+        env->ExceptionClear();
+        g_currentPickerErrorMessage = "Could not start Android Storage Access Framework picker.";
+        g_currentPickerResultsReady = true;
     }
-    g_currentPickerResultsReady = true;
+    else if (openPicker == nullptr)
+    {
+        g_currentPickerErrorMessage = "Android Storage Access Framework bridge is unavailable.";
+        g_currentPickerResultsReady = true;
+    }
+
+    if (activityClass != nullptr)
+        env->DeleteLocalRef(activityClass);
 }
 #endif
 
+#ifdef __ANDROID__
+extern "C" JNIEXPORT void JNICALL
+Java_io_github_ravi9733_fiveinvader_FiveInvaderActivity_nativeOnSafResult(
+    JNIEnv *env, jclass, jstring selectedPath, jboolean, jstring errorMessage)
+{
+    g_currentPickerResults.clear();
+    g_currentPickerErrorMessage.clear();
+
+    if (selectedPath != nullptr)
+    {
+        const char *pathChars = env->GetStringUTFChars(selectedPath, nullptr);
+        if (pathChars != nullptr)
+        {
+            if (*pathChars != '\\0')
+                g_currentPickerResults.emplace_back(pathChars);
+            env->ReleaseStringUTFChars(selectedPath, pathChars);
+        }
+    }
+
+    if (errorMessage != nullptr)
+    {
+        const char *errorChars = env->GetStringUTFChars(errorMessage, nullptr);
+        if (errorChars != nullptr)
+        {
+            g_currentPickerErrorMessage.assign(errorChars);
+            env->ReleaseStringUTFChars(errorMessage, errorChars);
+        }
+    }
+
+    g_currentPickerResultsReady.store(true, std::memory_order_release);
+}
+#endif
+
+static void PickerShow
 static void PickerShow(bool folderMode)
 {
     if (g_pickerTutorialCleared[folderMode])
