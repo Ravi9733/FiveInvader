@@ -221,6 +221,10 @@ while IFS= read -r -d '' staged_lib; do
   "$READELF" -h "$staged_lib" | grep -q 'Machine:.*AArch64' || fail "Non-ARM64 or invalid ELF library in APK staging: $(basename "$staged_lib")"
 done < <(find "$STAGING_DIR" -maxdepth 1 -type f -name '*.so' -print0)
 
+# Validate the complete DT_NEEDED closure before replacing the app's JNI libs.
+python3 "$ROOT/tools/check_android_elf_dependencies.py" \
+  --readelf "$READELF" "$STAGING_DIR" || fail "Android shared-library dependency validation failed."
+
 rm -rf "$JNI_DIR"
 mkdir -p "$(dirname "$JNI_DIR")"
 mv "$STAGING_DIR" "$JNI_DIR"
