@@ -11,6 +11,7 @@ This branch is the Android bring-up workstream for FiveInvader. It is not yet a 
 - Enable SDL2 Vulkan configuration for Android.
 - Build the native target as a shared library named `libmain.so`, as expected by SDLActivity.
 - Configure XenonRecomp as a native host build tool during Android cross-compilation; an Android-target executable cannot run on the build host.
+- Add the missing `file_to_c` resource embedder for desktop builds and a host-Python/zstd equivalent for Android cross-compilation.
 - Skip building the XenosRecomp desktop shader compiler for Android while the GTA V shader cache remains a stub.
 - Avoid desktop-only SDL window-manager queries on Android; pass the SDL window to Plume's SDL Vulkan backend.
 - Treat Android as an always-fullscreen surface and avoid desktop resize/maximize behavior.
@@ -43,4 +44,4 @@ bash scripts/build-android-arm64.sh
 
 The script fetches required submodules whose gitlink entries are absent from this fork, selects SDL2 branches, bootstraps vcpkg, selects the ARM64 host DXC binary when building on AArch64, and applies Android-specific Plume Vulkan and FFmpeg patches. It then requires the user's local `default.xex` and the missing GTA V-specific resource tree, builds `libmain.so`, stages SDL2 and the NDK C++ runtime, and invokes the Gradle debug APK task.
 
-The Android Gradle project reuses SDL2's Java activity and resources from the SDL2 checkout. This is packaging scaffolding only: neither the native build nor APK assembly has been verified yet. Android storage access still needs a Storage Access Framework implementation and physical-device validation. Do not put proprietary game executables or extracted game assets in the public repository.
+The Android Gradle project reuses SDL2's Java activity and resources from the SDL2 checkout. The CI scaffold workflow checks shell/Python/JSON syntax and compiles the Android Java/resources separately from the full native build. This is packaging scaffolding only: neither the native build nor APK assembly has been verified yet. Android storage access still needs a Storage Access Framework implementation and physical-device validation. Do not put proprietary game executables or extracted game assets in the public repository.
