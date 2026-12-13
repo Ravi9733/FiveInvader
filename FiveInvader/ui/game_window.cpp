@@ -234,11 +234,16 @@ void GameWindow::Init(const char* sdlVideoDriver)
     SetIcon();
     SetTitle();
 
+#if !defined(__ANDROID__)
     SDL_SetWindowMinimumSize(s_pWindow, MIN_WIDTH, MIN_HEIGHT);
+#endif
 
+#if !defined(__ANDROID__)
     SDL_SysWMinfo info;
     SDL_VERSION(&info.version);
-    SDL_GetWindowWMInfo(s_pWindow, &info);
+    if (SDL_GetWindowWMInfo(s_pWindow, &info) != SDL_TRUE)
+        LOGFN_ERROR("SDL_GetWindowWMInfo failed: {}", SDL_GetError());
+#endif
 
 #if defined(_WIN32)
     s_renderWindow = info.info.win.window;
@@ -248,7 +253,9 @@ void GameWindow::Init(const char* sdlVideoDriver)
         DWM_WINDOW_CORNER_PREFERENCE wcp = DWMWCP_DONOTROUND;
         DwmSetWindowAttribute(s_renderWindow, DWMWA_WINDOW_CORNER_PREFERENCE, &wcp, sizeof(wcp));
     }
-#elif defined(PLUME_SDL_VULKAN_ENABLED)
+#elif defined(__ANDROID__) || defined(PLUME_SDL_VULKAN_ENABLED)
+    // Plume's SDL Vulkan backend consumes SDL_Window directly. Android has no
+    // desktop native window handle and SDL_SYSWMinfo is not available there.
     s_renderWindow = s_pWindow;
 #elif defined(__linux__)
     s_renderWindow = { info.info.x11.display, info.info.x11.window };
@@ -364,11 +371,19 @@ void GameWindow::SetTitleBarColour()
 
 bool GameWindow::IsFullscreen()
 {
+#if defined(__ANDROID__)
+    return true; // Android applications always occupy the activity surface.
+#else
     return SDL_GetWindowFlags(s_pWindow) & SDL_WINDOW_FULLSCREEN_DESKTOP;
+#endif
 }
 
 bool GameWindow::SetFullscreen(bool isEnabled)
 {
+#if defined(__ANDROID__)
+    (void)isEnabled;
+    return true;
+#else
     if (isEnabled)
     {
         SDL_SetWindowFullscreen(s_pWindow, SDL_WINDOW_FULLSCREEN_DESKTOP);
@@ -384,6 +399,7 @@ bool GameWindow::SetFullscreen(bool isEnabled)
     }
 
     return isEnabled;
+#endif
 }
     
 void GameWindow::SetFullscreenCursorVisibility(bool isVisible)
@@ -402,11 +418,19 @@ void GameWindow::SetFullscreenCursorVisibility(bool isVisible)
 
 bool GameWindow::IsMaximised()
 {
+#if defined(__ANDROID__)
+    return false;
+#else
     return SDL_GetWindowFlags(s_pWindow) & SDL_WINDOW_MAXIMIZED;
+#endif
 }
 
 EWindowState GameWindow::SetMaximised(bool isEnabled)
 {
+#if defined(__ANDROID__)
+    (void)isEnabled;
+    return EWindowState::Normal;
+#else
     if (isEnabled)
     {
         SDL_MaximizeWindow(s_pWindow);
@@ -419,6 +443,7 @@ EWindowState GameWindow::SetMaximised(bool isEnabled)
     return isEnabled
         ? EWindowState::Maximised
         : EWindowState::Normal;
+#endif
 }
 
 SDL_Rect GameWindow::GetDimensions()
@@ -465,7 +490,11 @@ void GameWindow::ResetDimensions()
 
 uint32_t GameWindow::GetWindowFlags()
 {
+#if defined(__ANDROID__)
+    uint32_t flags = SDL_WINDOW_SHOWN | SDL_WINDOW_ALLOW_HIGHDPI;
+#else
     uint32_t flags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
+#endif
 
     if (Config::WindowState == EWindowState::Maximised)
         flags |= SDL_WINDOW_MAXIMIZED;
