@@ -29,9 +29,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-
-      - name: Install Android platform
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        with:
+          packages: 'platforms;android-35,build-tools;35.0.0'
 
       - name: Fetch SDL2 Java activity and resources
         run: |
