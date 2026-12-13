@@ -10,6 +10,7 @@ command -v cmake >/dev/null || fail "CMake is required."
 command -v ninja >/dev/null || fail "Ninja is required."
 command -v python3 >/dev/null || fail "Python 3 is required."
 command -v git >/dev/null || fail "Git is required to fetch repository dependencies."
+command -v gradle >/dev/null || fail "Gradle is required to package the Android APK."
 
 : "${ANDROID_NDK_HOME:?`ANDROID_NDK_HOME` must point to an installed Android NDK}"
 TOOLCHAIN="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake"
@@ -83,7 +84,27 @@ fi
 
 cmake --preset android-arm64
 cmake --build --preset android-arm64 --target FiveInvader
-printf '\nNative ARM64 library build completed. This script does not create an APK.\n'
+
+BUILD_DIR="$ROOT/out/build/android-arm64"
+JNI_DIR="$ROOT/android-app/app/src/main/jniLibs/arm64-v8a"
+MAIN_LIB="$(find "$BUILD_DIR" -type f -name 'libmain.so' -print -quit)"
+SDL_LIB="$(find "$BUILD_DIR" -type f -name 'libSDL2.so' -print -quit)"
+CXX_LIB="$(find "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" -type f -path '*/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so' -print -quit)"
+[[ -s "$MAIN_LIB" ]] || fail "libmain.so was not produced by the native build."
+[[ -s "$SDL_LIB" ]] || fail "libSDL2.so was not produced; SDLActivity requires the SDL2 shared runtime."
+[[ -s "$CXX_LIB" ]] || fail "libc++_shared.so was not found in the Android NDK."
+
+mkdir -p "$JNI_DIR"
+cp "$MAIN_LIB" "$JNI_DIR/libmain.so"
+cp "$SDL_LIB" "$JNI_DIR/libSDL2.so"
+cp "$CXX_LIB" "$JNI_DIR/libc++_shared.so"
+
+gradle --no-daemon -p "$ROOT/android-app" assembleDebug
+APK="$ROOT/android-app/app/build/outputs/apk/debug/app-debug.apk"
+[[ -s "$APK" ]] || fail "Gradle finished without producing the expected debug APK."
+mkdir -p "$ROOT/out/apk"
+cp "$APK" "$ROOT/out/apk/FiveInvader-android-arm64-debug.apk"
+printf '\nAndroid ARM64 debug APK created: out/apk/FiveInvader-android-arm64-debug.apk\n'
  | awk -v wanted="$path" '$2 == wanted { print $1; exit }' || true)"
   [[ -n "$module_key" ]] || fail "No .gitmodules entry exists for required dependency: $path"
   module_name="${module_key#submodule.}"
@@ -102,7 +123,7 @@ printf '\nNative ARM64 library build completed. This script does not create an A
       clone_args+=(--branch SDL2)
       ;;
   esac
-  printf 'Fetching %s from %s...\\n' "$path" "$module_url"
+  printf 'Fetching %s from %s...\n' "$path" "$module_url"
   git clone "${clone_args[@]}" "$module_url" "$path" || fail "Failed to fetch dependency: $path"
 done
 
