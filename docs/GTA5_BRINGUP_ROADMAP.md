@@ -50,12 +50,14 @@ Run the binary translator using the audited GTA V configuration:
 ```
 
 ### Expected Output in `FiveInvaderLib/ppc/`:
-- `ppc_recomp.0.cpp` through `ppc_recomp.545.cpp` (recompiled C++ translation units)
+- `ppc_recomp.0.cpp` through `ppc_recomp.373.cpp` (374 C++ translation units for this pinned GTA V patch set)
 - `ppc_func_mapping.cpp` (virtual address to function pointer dispatch table)
 - `ppc_recomp_shared.h` (function prototypes and register context macros)
 - `ppc_config.h` & `ppc_context.h`
 
 ---
+
+The pinned XenonRecomp revision writes one C++ translation unit per 256 functions. Several GTA V runtime patches address fixed generated chunk indices, so the Android/native build now rejects any output that is not exactly 374 contiguous, non-empty chunks or that omits the required patch-target functions. This guard prevents stale generated files from masking an incomplete translation.
 
 ## 3. Priority Ranking of the 89 Undefined Linker Symbols
 
