@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression tests for CMake-to-Android resource preflight coverage."""
+"""Regression tests for CMake-to-GTA V input-audit resource coverage."""
 from pathlib import Path
 import subprocess
 import sys
@@ -23,21 +23,20 @@ class AndroidResourcePreflightTests(unittest.TestCase):
 
     def write_inputs(self, cmake_resources=("foo.bin", "bar.dds"),
                      checked_resources=("foo.bin", "bar.dds"),
-                     private_checks_before_fetch=True):
+                     audit_before_fetch=True):
         cmake = "".join(
-            f'SOURCE_FILE "${{RESOURCES_SOURCE_PATH}}/{name}"\n'
+            f'SOURCE_FILE "${{RESOURCES_SOURCE_PATH}}/{name}"\\n'
             for name in cmake_resources
         )
-        loop = "for resource in \\\n" + "".join(
-            f"  {name} \\\n" for name in checked_resources
-        ) + "do\n  :\ndone\n"
-        checks = '[[ -s "$XEX" ]]\n[[ -d "$RESOURCE_ROOT" ]]\n'
-        fetch = "for path in \\\n  dependency \\\ndo\n  :\ndone\n"
-        build = checks + fetch if private_checks_before_fetch else fetch + checks
+        manifest = "REQUIRED_RESOURCES = (\\n" + "".join(
+            f'    "{name}",\\n' for name in checked_resources
+        ) + ")\\n"
+        audit_call = 'python3 "$ROOT/tools/check_gta5_android_inputs.py"\\n'
+        fetch = "for path in \\\\n  dependency \\\\ndo\\n  :\\ndone\\n"
+        build = audit_call + fetch if audit_before_fetch else fetch + audit_call
         (self.root / "FiveInvader/CMakeLists.txt").write_text(cmake, encoding="utf-8")
-        (self.root / "scripts/build-android-arm64.sh").write_text(
-            loop + build, encoding="utf-8"
-        )
+        (self.root / "tools/check_gta5_android_inputs.py").write_text(manifest, encoding="utf-8")
+        (self.root / "scripts/build-android-arm64.sh").write_text(build, encoding="utf-8")
 
     def run_checker(self):
         return subprocess.run(
@@ -58,11 +57,11 @@ class AndroidResourcePreflightTests(unittest.TestCase):
         self.assertIn("bar.dds", result.stderr)
         self.assertIn("stale.ogg", result.stderr)
 
-    def test_private_inputs_must_be_checked_before_dependency_fetch(self):
-        self.write_inputs(private_checks_before_fetch=False)
+    def test_audit_must_run_before_dependency_fetch(self):
+        self.write_inputs(audit_before_fetch=False)
         result = self.run_checker()
         self.assertEqual(result.returncode, 1)
-        self.assertIn("private game inputs must be checked before dependency downloads", result.stderr)
+        self.assertIn("input audit must run before dependency downloads", result.stderr)
 
 
 if __name__ == "__main__":
