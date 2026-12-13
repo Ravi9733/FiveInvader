@@ -1114,7 +1114,7 @@ Java_io_github_ravi9733_fiveinvader_FiveInvaderActivity_nativeOnSafResult(
         const char *pathChars = env->GetStringUTFChars(selectedPath, nullptr);
         if (pathChars != nullptr)
         {
-            if (*pathChars != '\\0')
+            if (*pathChars != '\0')
                 g_currentPickerResults.emplace_back(pathChars);
             env->ReleaseStringUTFChars(selectedPath, pathChars);
         }
