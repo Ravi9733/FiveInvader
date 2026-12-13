@@ -225,7 +225,8 @@
                     "type": "STRING"
                 },
                 "VCPKG_MANIFEST_MODE": true,
-                "VCPKG_INSTALLED_DIR": "${sourceDir}/out/vcpkg_installed"
+                "VCPKG_INSTALLED_DIR": "${sourceDir}/out/vcpkg_installed",
+                "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "$env{ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake"
             },
             "condition": {
                 "type": "equals",
