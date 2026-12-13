@@ -16,9 +16,12 @@ class InputAuditTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.resources = self.root / "FiveInvaderResources"
 
-    def run_audit(self):
+    def run_audit(self, resources_dir=None):
+        command = [sys.executable, str(SCRIPT), "--root", str(self.root)]
+        if resources_dir is not None:
+            command.extend(["--resources-dir", str(resources_dir)])
         return subprocess.run(
-            [sys.executable, str(SCRIPT), "--root", str(self.root)],
+            command,
             text=True, capture_output=True, check=False,
         )
 
@@ -42,6 +45,15 @@ class InputAuditTests(unittest.TestCase):
     def test_complete_local_inputs_pass(self):
         self.stage_all()
         result = self.run_audit()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Input audit: READY", result.stdout)
+
+    def test_external_resource_directory_is_supported(self):
+        self.stage_all()
+        external = self.root / "private-assets" / "gta-v"
+        external.parent.mkdir(parents=True)
+        self.resources.rename(external)
+        result = self.run_audit(external)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("Input audit: READY", result.stdout)
 
