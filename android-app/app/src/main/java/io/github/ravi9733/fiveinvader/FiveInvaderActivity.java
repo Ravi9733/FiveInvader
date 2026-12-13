@@ -90,6 +90,7 @@ public final class FiveInvaderActivity extends SDLActivity {
         }
 
         Uri uri = data.getData();
+        ParcelFileDescriptor pendingDescriptor = null;
         try {
             getContentResolver().takePersistableUriPermission(
                     uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -112,13 +113,12 @@ public final class FiveInvaderActivity extends SDLActivity {
                 return;
             }
 
-            ParcelFileDescriptor descriptor =
-                    getContentResolver().openFileDescriptor(uri, "r");
-            if (descriptor == null) {
+            pendingDescriptor = getContentResolver().openFileDescriptor(uri, "r");
+            if (pendingDescriptor == null) {
                 throw new IllegalStateException("The selected document could not be opened.");
             }
             // ISO and XContent readers need random access; reject provider pipes.
-            Os.lseek(descriptor.getFileDescriptor(), 0, OsConstants.SEEK_CUR);
+            Os.lseek(pendingDescriptor.getFileDescriptor(), 0, OsConstants.SEEK_CUR);
             String displayName = queryDisplayName(uri);
             String safeName = displayName.replaceAll("[^A-Za-z0-9._-]", "_");
             if (safeName.isEmpty() || safeName.equals(".") || safeName.equals("..")) {
@@ -126,10 +126,18 @@ public final class FiveInvaderActivity extends SDLActivity {
             }
             File link = new File(getCacheDir(),
                     "saf_" + System.nanoTime() + "_" + safeName);
-            Os.symlink("/proc/self/fd/" + descriptor.getFd(), link.getAbsolutePath());
-            openSafFiles.add(descriptor); // Keep the file descriptor valid during native parsing.
+            Os.symlink("/proc/self/fd/" + pendingDescriptor.getFd(), link.getAbsolutePath());
+            openSafFiles.add(pendingDescriptor); // Keep the descriptor valid during native parsing.
+            pendingDescriptor = null;
             nativeOnSafResult(link.getAbsolutePath(), false, "");
         } catch (Exception error) {
+            if (pendingDescriptor != null) {
+                try {
+                    pendingDescriptor.close();
+                } catch (Exception ignored) {
+                    // Preserve the original picker error.
+                }
+            }
             nativeOnSafResult("", folderMode,
                     "Could not access the selected item: " + error.getMessage());
         }
