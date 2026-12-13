@@ -20,6 +20,7 @@
 #include <decompressor.h>
 #include <exports.h>
 #include <sdl_listener.h>
+#include <atomic>
 
 #ifdef __ANDROID__
 #include <SDL_system.h>
