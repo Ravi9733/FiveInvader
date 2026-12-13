@@ -12,6 +12,8 @@ The two disc copies can differ. Do not assume Disc 1 and Disc 2 executables are 
 
 ## Inspect before staging
 
+Build the ARM64 Android tool by running the **Build Android ARM64 XEX2 tool** workflow from the Actions tab (`workflow_dispatch`), then download its `xex2ool-android-arm64` artifact. Keep the executable locally and either put it on `PATH` as `xex2ool` or set `XEX2OOL=/absolute/path/to/xex2ool` for the build scripts.
+
 Use the locally built `xex2ool` tool:
 
 ```sh
@@ -28,7 +30,7 @@ Before the full Android build, run this local-only audit from the repository roo
 python3 tools/check_gta5_android_inputs.py
 ```
 
-It reports whether `FiveInvaderLib/private/default.xex` is staged and lists every missing or empty file in `FiveInvaderResources/` in one pass. The Android build script runs the same audit before downloading submodules or bootstrapping vcpkg. The audit never reads or uploads game data.
+It reports whether `FiveInvaderLib/private/default.xex` is staged and lists every missing or empty file in `FiveInvaderResources/` in one pass. The Android build script runs the same audit before downloading submodules or bootstrapping vcpkg, then independently checks the staged executable's Title ID with `xex2ool info`. The audit never reads or uploads game data.
 
 ## Stage the original XEX2 privately
 
