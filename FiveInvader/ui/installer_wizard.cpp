@@ -1134,7 +1134,6 @@ Java_io_github_ravi9733_fiveinvader_FiveInvaderActivity_nativeOnSafResult(
 }
 #endif
 
-static void PickerShow
 static void PickerShow(bool folderMode)
 {
     if (g_pickerTutorialCleared[folderMode])
