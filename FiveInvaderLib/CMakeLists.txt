@@ -111,6 +111,10 @@ add_library(FiveInvaderLib
     "shader/shader_cache.cpp"
 )
 
+if (ANDROID)
+    add_dependencies(FiveInvaderLib FiveInvaderHostXenonRecomp)
+endif()
+
 target_include_directories(FiveInvaderLib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_include_directories(FiveInvaderLib PRIVATE "${FIVEINVADER_TOOLS_ROOT}/XenonRecomp/thirdparty/simde")
 target_precompile_headers(FiveInvaderLib PUBLIC "ppc/ppc_recomp_shared.h")
