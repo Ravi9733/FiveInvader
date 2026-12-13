@@ -183,13 +183,18 @@ CXX_LIB="$(find "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" -type f -path '*/sy
 [[ -s "$SDL_LIB" ]] || fail "libSDL2.so was not produced; SDLActivity requires the SDL2 shared runtime."
 [[ -s "$CXX_LIB" ]] || fail "libc++_shared.so was not found in the Android NDK."
 
-mkdir -p "$JNI_DIR"
-cp "$MAIN_LIB" "$JNI_DIR/libmain.so"
-cp "$CXX_LIB" "$JNI_DIR/libc++_shared.so"
+# Stage into a clean directory so stale libraries from previous builds
+# cannot leak into the APK.
+mkdir -p "$ROOT/out"
+STAGING_DIR="$(mktemp -d "$ROOT/out/android-jniLibs.XXXXXX")"
+cleanup_staging() { [[ -n "${STAGING_DIR:-}" && -d "$STAGING_DIR" ]] && rm -rf "$STAGING_DIR"; }
+trap cleanup_staging EXIT
+
+cp "$MAIN_LIB" "$STAGING_DIR/libmain.so"
+cp "$CXX_LIB" "$STAGING_DIR/libc++_shared.so"
 
 # Package every Android-ABI shared library produced by CMake and vcpkg.
-# SDLActivity loads SDL2 before libmain; additional shared dependencies must
-# also be present in jniLibs or Android will fail with UnsatisfiedLinkError.
+# Exclude host-tool outputs and reject non-AArch64 ELF files before packaging.
 for library_root in "$BUILD_DIR" "$ROOT/out/vcpkg_installed/arm64-android/bin"; do
   [[ -d "$library_root" ]] || continue
   while IFS= read -r -d '' shared_lib; do
@@ -197,8 +202,8 @@ for library_root in "$BUILD_DIR" "$ROOT/out/vcpkg_installed/arm64-android/bin"; 
       "$BUILD_DIR"/host-tools/*) continue ;;
     esac
     library_name="$(basename "$shared_lib")"
-    [[ "$library_name" == "libmain.so" ]] && continue
-    destination="$JNI_DIR/$library_name"
+    [[ "$library_name" == "libmain.so" || "$library_name" == "libc++_shared.so" ]] && continue
+    destination="$STAGING_DIR/$library_name"
     if [[ -e "$destination" ]]; then
       cmp -s "$shared_lib" "$destination" || fail "Conflicting Android shared libraries have the same name: $library_name"
     else
@@ -207,9 +212,19 @@ for library_root in "$BUILD_DIR" "$ROOT/out/vcpkg_installed/arm64-android/bin"; 
   done < <(find "$library_root" -type f -name '*.so' -print0)
 done
 
-[[ -s "$JNI_DIR/libSDL2.so" ]] || cp "$SDL_LIB" "$JNI_DIR/libSDL2.so"
-[[ -s "$JNI_DIR/libSDL2.so" ]] || fail "SDL2 shared runtime was not staged."
+[[ -s "$STAGING_DIR/libSDL2.so" ]] || cp "$SDL_LIB" "$STAGING_DIR/libSDL2.so"
+[[ -s "$STAGING_DIR/libSDL2.so" ]] || fail "SDL2 shared runtime was not staged."
 
+READELF="$(find "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" -type f -name llvm-readelf -perm -u+x -print -quit 2>/dev/null || true)"
+[[ -x "$READELF" ]] || fail "Android NDK llvm-readelf was not found; cannot verify packaged ABI."
+while IFS= read -r -d '' staged_lib; do
+  "$READELF" -h "$staged_lib" | grep -q 'Machine:.*AArch64' || fail "Non-ARM64 or invalid ELF library in APK staging: $(basename "$staged_lib")"
+done < <(find "$STAGING_DIR" -maxdepth 1 -type f -name '*.so' -print0)
+
+rm -rf "$JNI_DIR"
+mkdir -p "$(dirname "$JNI_DIR")"
+mv "$STAGING_DIR" "$JNI_DIR"
+STAGING_DIR=""
 gradle --no-daemon -p "$ROOT/android-app" assembleDebug
 APK="$ROOT/android-app/app/build/outputs/apk/debug/app-debug.apk"
 [[ -s "$APK" ]] || fail "Gradle finished without producing the expected debug APK."
