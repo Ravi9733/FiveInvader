@@ -18,7 +18,7 @@ This branch is the Android bring-up workstream for FiveInvader. It is not yet a 
 ## Blocking work
 
 - Validate the new Android Gradle project, manifest, and SDLActivity packaging on a real Android build.
-- Cross-compile and link every native dependency with the Android NDK. The build script now fetches missing submodule checkouts, uses the vcpkg `arm64-android` triplet, and loads host-side XenonRecomp/XenosRecomp tools separately; this configuration is not yet build-verified.
+- Cross-compile and link every native dependency with the Android NDK. The build script now fetches missing submodule checkouts, uses the vcpkg `arm64-android` triplet, loads host-side XenonRecomp/XenosRecomp tools separately, and switches FFmpeg from incompatible glibc prebuilts to the Android vcpkg package; this configuration is not yet build-verified.
 - Validate Android update checks and network dependencies (CURL is still linked for update checks).
 - Android installer currently accepts an explicit shared-storage path instead of the desktop native file dialog. The SDL activity now opens Android's user-controlled all-files access settings because the native picker uses filesystem paths; a Storage Access Framework implementation remains future work.
 - Supply the GTA V-specific `FiveInvaderResources` tree. The checked-in `SanRecompResources` symlink points to MarathonRecompResources, which does not provide the GTA V installer logos/assets required by this target.
@@ -41,6 +41,6 @@ export ANDROID_NDK_HOME=/absolute/path/to/android-ndk
 bash scripts/build-android-arm64.sh
 ```
 
-The script fetches required submodules whose gitlink entries are absent from this fork, selects SDL2 branches, bootstraps vcpkg, and selects the ARM64 host DXC binary when building on AArch64. It then requires the user's local `default.xex` and the missing GTA V-specific resource tree, builds `libmain.so`, stages SDL2 and the NDK C++ runtime, and invokes the Gradle debug APK task.
+The script fetches required submodules whose gitlink entries are absent from this fork, selects SDL2 branches, bootstraps vcpkg, selects the ARM64 host DXC binary when building on AArch64, and applies Android-specific Plume Vulkan and FFmpeg patches. It then requires the user's local `default.xex` and the missing GTA V-specific resource tree, builds `libmain.so`, stages SDL2 and the NDK C++ runtime, and invokes the Gradle debug APK task.
 
 The Android Gradle project reuses SDL2's Java activity and resources from the SDL2 checkout. This is packaging scaffolding only: neither the native build nor APK assembly has been verified yet. Android storage access still needs a Storage Access Framework implementation and physical-device validation. Do not put proprietary game executables or extracted game assets in the public repository.
