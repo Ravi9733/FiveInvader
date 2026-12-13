@@ -13,6 +13,18 @@ command -v python3 >/dev/null || fail "Python 3 is required."
 command -v git >/dev/null || fail "Git is required to fetch repository dependencies."
 command -v gradle >/dev/null || fail "Gradle is required to package the Android APK."
 
+# CMakePresets.json uses schema version 8, which requires CMake 3.27+.
+CMAKE_VERSION="$(cmake --version | awk 'NR == 1 { print $3 }')"
+python3 - "$CMAKE_VERSION" <<'PY'
+import sys
+
+version = tuple(int(part) for part in sys.argv[1].split(".")[:3])
+if version < (3, 27, 0):
+    raise SystemExit(
+        f"CMake 3.27 or newer is required by CMakePresets.json version 8; found {sys.argv[1]}."
+    )
+PY
+
 ANDROID_NDK_HOME="$(printenv ANDROID_NDK_HOME || true)"
 if [[ -z "$ANDROID_NDK_HOME" ]]; then
   ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
