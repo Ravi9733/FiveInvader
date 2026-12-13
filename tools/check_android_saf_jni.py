@@ -38,6 +38,10 @@ checks = {
         r"g_pickerTutorialCleared\s*\[\s*g_currentPickerFolderMode\s*\]\s*=\s*true",
         cpp,
     ),
+    "JNI callback rejects mismatched picker mode": re.search(
+        r"\(\s*folderMode\s*==\s*JNI_TRUE\s*\)\s*!=\s*g_currentPickerFolderMode",
+        cpp,
+    ),
 }
 
 failed = [name for name, match in checks.items() if match is None]
