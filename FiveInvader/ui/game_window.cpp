@@ -171,7 +171,7 @@ void GameWindow::ShowAndRaise()
 void GameWindow::Init(const char* sdlVideoDriver)
 {
     s_showOnInit = true;
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
     SDL_SetHint("SDL_APP_ID", "io.github.ozordi.libertyrecomp");
 #endif
 
@@ -496,11 +496,13 @@ uint32_t GameWindow::GetWindowFlags()
     uint32_t flags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
 #endif
 
+#if !defined(__ANDROID__)
     if (Config::WindowState == EWindowState::Maximised)
         flags |= SDL_WINDOW_MAXIMIZED;
 
     if (Config::Fullscreen)
         flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
+#endif
 
 #if defined(PLUME_SDL_VULKAN_ENABLED) || defined(SDL_VULKAN_ENABLED)
     flags |= SDL_WINDOW_VULKAN;
@@ -529,6 +531,12 @@ int GameWindow::GetDisplay()
 
 void GameWindow::SetDisplay(int displayIndex)
 {
+#if defined(__ANDROID__)
+    // Android has one activity-owned surface; desktop monitor switching and
+    // fullscreen toggling can invalidate the SDL/Vulkan surface lifecycle.
+    (void)displayIndex;
+    return;
+#else
     if (!IsFullscreen())
         return;
 
@@ -549,6 +557,7 @@ void GameWindow::SetDisplay(int displayIndex)
     {
         ResetDimensions();
     }
+#endif
 }
 
 std::vector<SDL_DisplayMode> GameWindow::GetDisplayModes(bool ignoreInvalidModes, bool ignoreRefreshRates)
