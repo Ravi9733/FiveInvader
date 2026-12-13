@@ -15,6 +15,8 @@ This branch is the Android bring-up workstream for FiveInvader. It is not yet a 
 - Skip building the XenosRecomp desktop shader compiler for Android while the GTA V shader cache remains a stub.
 - Avoid desktop-only SDL window-manager queries on Android; pass the SDL window to Plume's SDL Vulkan backend.
 - Treat Android as an always-fullscreen surface and avoid desktop resize/maximize behavior.
+- Keep Android SDL window creation free of desktop fullscreen/maximize flags and skip desktop monitor-switching logic so the activity-owned Vulkan surface is not toggled during initialization.
+- Add a CI regression check that compares every resource embedded by `FiveInvader/CMakeLists.txt` against the Android build script's fail-fast resource preflight.
 
 ## Blocking work
 
@@ -31,7 +33,7 @@ This branch is the Android bring-up workstream for FiveInvader. It is not yet a 
 
 ## Verification state
 
-The CI scaffold has passed Android Java/resource compilation and host resource-embedder checks. A full native NDK link, Gradle APK assembly with the native libraries, APK install, and physical-device runtime test have not passed. Do not describe this branch as APK-ready or game-ready until those checks succeed.
+The CI scaffold has passed Android Java/resource compilation and host resource-embedder checks (runs #55, #58, and #59). Android SDL window hardening and resource-preflight regression coverage are being validated in runs #60–#62. A full native NDK link, Gradle APK assembly with the native libraries, APK install, and physical-device runtime test have not passed. Do not describe this branch as APK-ready or game-ready until those checks succeed.
 
 ## Android build and packaging entry point
 
