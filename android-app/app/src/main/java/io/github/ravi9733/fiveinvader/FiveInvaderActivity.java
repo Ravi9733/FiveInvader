@@ -28,51 +28,59 @@ public final class FiveInvaderActivity extends SDLActivity {
     private static final int REQUEST_SAF_SOURCE = 7102;
     private static final List<ParcelFileDescriptor> openSafFiles = new ArrayList<>();
     private boolean pendingFolderMode;
+    private boolean awaitingStorageSettings;
 
     private static native void nativeOnSafResult(String path, boolean folderMode, String error);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // Retain direct filesystem access for extracted game folders.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
-                && !Environment.isExternalStorageManager()) {
-            Intent intent = new Intent(
-                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                    Uri.parse("package:" + getPackageName()));
-            try {
-                startActivity(intent);
-            } catch (Exception ignored) {
-                try {
-                    startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
-                } catch (Exception ignoredFallback) {
-                    // Do not crash SDL startup if this settings screen is absent.
-                }
-            }
-        }
     }
 
     /** Invoked by the native installer using SDL_AndroidGetActivity(). */
     public void openSafPicker(boolean folderMode) {
         runOnUiThread(() -> {
             pendingFolderMode = folderMode;
-            Intent intent;
-            if (folderMode) {
-                intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-            } else {
-                intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                intent.addCategory(Intent.CATEGORY_OPENABLE);
-                intent.setType("*/*");
+            if (folderMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                    && !Environment.isExternalStorageManager()) {
+                awaitingStorageSettings = true;
+                Intent settingsIntent = new Intent(
+                        Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        Uri.parse("package:" + getPackageName()));
+                try {
+                    startActivity(settingsIntent);
+                } catch (Exception error) {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+                    } catch (Exception fallbackError) {
+                        awaitingStorageSettings = false;
+                        nativeOnSafResult("", true,
+                                "Could not open Android All files access settings.");
+                    }
+                }
+                return;
             }
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-            try {
-                startActivityForResult(intent, REQUEST_SAF_SOURCE);
-            } catch (Exception error) {
-                nativeOnSafResult("", folderMode,
-                        "Android file picker could not be opened: " + error.getMessage());
-            }
+            launchSafPicker(folderMode);
         });
+    }
+
+    private void launchSafPicker(boolean folderMode) {
+        Intent intent;
+        if (folderMode) {
+            intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        } else {
+            intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+        }
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try {
+            startActivityForResult(intent, REQUEST_SAF_SOURCE);
+        } catch (Exception error) {
+            nativeOnSafResult("", folderMode,
+                    "Android file picker could not be opened: " + error.getMessage());
+        }
     }
 
     @Override
@@ -140,6 +148,20 @@ public final class FiveInvaderActivity extends SDLActivity {
             }
             nativeOnSafResult("", folderMode,
                     "Could not access the selected item: " + error.getMessage());
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (awaitingStorageSettings) {
+            awaitingStorageSettings = false;
+            if (Environment.isExternalStorageManager()) {
+                launchSafPicker(true);
+            } else {
+                nativeOnSafResult("", true,
+                        "All files access was not enabled. Grant it to select an extracted game folder.");
+            }
         }
     }
 
