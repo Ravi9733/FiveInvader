@@ -35,7 +35,7 @@ checks = {
     ),
     "C++ picker result consumer checks readiness": re.search(r"if\s*\(\s*!g_currentPickerResultsReady\s*\)", cpp),
     "Picker completion records the active picker mode": re.search(
-        r"g_pickerTutorialCleared\\s*\\[\\s*g_currentPickerFolderMode\\s*\\]\\s*=\\s*true",
+        r"g_pickerTutorialCleared\s*\[\s*g_currentPickerFolderMode\s*\]\s*=\s*true",
         cpp,
     ),
 }
