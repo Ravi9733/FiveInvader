@@ -14,7 +14,15 @@ command -v git >/dev/null || fail "Git is required to fetch repository dependenc
 command -v gradle >/dev/null || fail "Gradle is required to package the Android APK."
 
 ANDROID_NDK_HOME="$(printenv ANDROID_NDK_HOME || true)"
-[[ -n "$ANDROID_NDK_HOME" ]] || fail "ANDROID_NDK_HOME must point to an installed Android NDK."
+if [[ -z "$ANDROID_NDK_HOME" ]]; then
+  ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+  if [[ -n "$ANDROID_SDK_ROOT" && -d "$ANDROID_SDK_ROOT/ndk" ]]; then
+    ANDROID_NDK_HOME="$(find "$ANDROID_SDK_ROOT/ndk" -mindepth 1 -maxdepth 1 -type d -print | sort -V | tail -n 1)"
+  fi
+fi
+[[ -n "$ANDROID_NDK_HOME" ]] || fail "Set ANDROID_NDK_HOME, or install an NDK under ANDROID_SDK_ROOT/ndk (ANDROID_HOME is also supported)."
+[[ -d "$ANDROID_NDK_HOME" ]] || fail "Android NDK directory does not exist: $ANDROID_NDK_HOME"
+export ANDROID_NDK_HOME
 TOOLCHAIN="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake"
 [[ -f "$TOOLCHAIN" ]] || fail "Android NDK toolchain not found: $TOOLCHAIN"
 
