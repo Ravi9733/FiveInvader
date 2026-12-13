@@ -1,0 +1,43 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "io.github.ravi9733.fiveinvader"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "io.github.ravi9733.fiveinvader"
+        minSdk 28
+        targetSdk 35
+        versionCode 1
+        versionName "0.1-android-bringup"
+        ndk {
+            abiFilters "arm64-v8a"
+        }
+    }
+
+    sourceSets {
+        main {
+            java.srcDirs += ["../../thirdparty/SDL/android-project/app/src/main/java"]
+            res.srcDirs += ["../../thirdparty/SDL/android-project/app/src/main/res"]
+            jniLibs.srcDirs = ["src/main/jniLibs"]
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+        }
+        release {
+            minifyEnabled false
+        }
+    }
+}
