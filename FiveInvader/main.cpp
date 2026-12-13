@@ -36,11 +36,26 @@
 #ifndef _WIN32
 #include <csignal>
 #include <execinfo.h>
+#include <ucontext.h>
 #include <unistd.h>
 
 static void CrashSignalHandler(int sig, siginfo_t* info, void* ucontext)
 {
     ucontext_t* uc = reinterpret_cast<ucontext_t*>(ucontext);
+#if defined(__aarch64__)
+    const uintptr_t pc = uc ? static_cast<uintptr_t>(uc->uc_mcontext.pc) : 0;
+    const uintptr_t sp = uc ? static_cast<uintptr_t>(uc->uc_mcontext.sp) : 0;
+    fprintf(stderr, "\n========== CRASH CAUGHT: signal %d (fault addr=%p, host pc=0x%lx) ==========\n",
+            sig, info ? info->si_addr : nullptr, (unsigned long)pc);
+    if (uc) {
+        fprintf(stderr, "[CRASH_REGS] PC=0x%lx SP=0x%lx LR=0x%llx\n",
+            (unsigned long)pc, (unsigned long)sp,
+            (unsigned long long)uc->uc_mcontext.regs[30]);
+        for (int i = 0; i < 31; ++i)
+            fprintf(stderr, "[CRASH_REG] X%d=0x%llx\n", i,
+                (unsigned long long)uc->uc_mcontext.regs[i]);
+    }
+#elif defined(__x86_64__)
     uintptr_t rip = uc ? uc->uc_mcontext.gregs[REG_RIP] : 0;
     uintptr_t rsp = uc ? uc->uc_mcontext.gregs[REG_RSP] : 0;
     uintptr_t caller_rip = (rip == 0 && rsp != 0) ? *reinterpret_cast<uintptr_t*>(rsp) : 0;
@@ -66,6 +81,10 @@ static void CrashSignalHandler(int sig, siginfo_t* info, void* ucontext)
             (unsigned long)uc->uc_mcontext.gregs[REG_R14],
             (unsigned long)uc->uc_mcontext.gregs[REG_R15]);
     }
+#else
+    fprintf(stderr, "\n========== CRASH CAUGHT: signal %d (fault addr=%p) ==========\n",
+            sig, info ? info->si_addr : nullptr);
+#endif
     if (g_ppcContext) {
         fprintf(stderr, "[CRASH_CONTEXT] PPCContext=%p r1=0x%llX r3=0x%llX r4=0x%llX r5=0x%llX r10=0x%llX r12=0x%llX r13=0x%llX\n",
             g_ppcContext,

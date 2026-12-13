@@ -2,7 +2,9 @@
 
 #include <cstdlib>
 
-#if defined(_WIN32)
+#if defined(__ANDROID__)
+#include <SDL_system.h>
+#elif defined(_WIN32)
 #include <shlobj.h>
 #include <windows.h>
 #elif defined(__APPLE__)
@@ -21,7 +23,12 @@ namespace PlatformPaths
     
     static std::filesystem::path GetHomeDirectory()
     {
-#if defined(_WIN32)
+#if defined(__ANDROID__)
+        if (const char* internal = SDL_AndroidGetInternalStoragePath())
+            return std::filesystem::path(internal);
+        const char* home = std::getenv("HOME");
+        return home ? std::filesystem::path(home) : std::filesystem::path(".");
+#elif defined(_WIN32)
         char path[MAX_PATH];
         if (SUCCEEDED(SHGetFolderPathA(NULL, CSIDL_LOCAL_APPDATA, NULL, 0, path)))
         {
@@ -57,7 +64,9 @@ namespace PlatformPaths
     {
         if (!s_initialized)
         {
-#if defined(_WIN32)
+#if defined(__ANDROID__)
+            s_installDir = GetHomeDirectory() / "FiveInvader";
+#elif defined(_WIN32)
             // Windows: %LOCALAPPDATA%\FiveInvader\
             s_installDir = GetHomeDirectory() / "FiveInvader";
 #elif defined(__APPLE__)
