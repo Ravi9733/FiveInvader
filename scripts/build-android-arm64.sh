@@ -185,8 +185,30 @@ CXX_LIB="$(find "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" -type f -path '*/sy
 
 mkdir -p "$JNI_DIR"
 cp "$MAIN_LIB" "$JNI_DIR/libmain.so"
-cp "$SDL_LIB" "$JNI_DIR/libSDL2.so"
 cp "$CXX_LIB" "$JNI_DIR/libc++_shared.so"
+
+# Package every Android-ABI shared library produced by CMake and vcpkg.
+# SDLActivity loads SDL2 before libmain; additional shared dependencies must
+# also be present in jniLibs or Android will fail with UnsatisfiedLinkError.
+for library_root in "$BUILD_DIR" "$ROOT/out/vcpkg_installed/arm64-android/bin"; do
+  [[ -d "$library_root" ]] || continue
+  while IFS= read -r -d '' shared_lib; do
+    case "$shared_lib" in
+      "$BUILD_DIR"/host-tools/*) continue ;;
+    esac
+    library_name="$(basename "$shared_lib")"
+    [[ "$library_name" == "libmain.so" ]] && continue
+    destination="$JNI_DIR/$library_name"
+    if [[ -e "$destination" ]]; then
+      cmp -s "$shared_lib" "$destination" || fail "Conflicting Android shared libraries have the same name: $library_name"
+    else
+      cp "$shared_lib" "$destination"
+    fi
+  done < <(find "$library_root" -type f -name '*.so' -print0)
+done
+
+[[ -s "$JNI_DIR/libSDL2.so" ]] || cp "$SDL_LIB" "$JNI_DIR/libSDL2.so"
+[[ -s "$JNI_DIR/libSDL2.so" ]] || fail "SDL2 shared runtime was not staged."
 
 gradle --no-daemon -p "$ROOT/android-app" assembleDebug
 APK="$ROOT/android-app/app/build/outputs/apk/debug/app-debug.apk"
