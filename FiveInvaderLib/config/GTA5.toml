@@ -4,7 +4,7 @@
 # =============================================================================
 
 [main]
-# Path to the decrypted/decompressed GTA V Xbox 360 executable
+# Path to the original retail XEX2 container; XenonRecomp decrypts/decompresses it.
 file_path = "../private/default.xex"
 
 # Target directory where recompiled C++ PPC sources will be generated
