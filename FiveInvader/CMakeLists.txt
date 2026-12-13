@@ -62,10 +62,12 @@ else()
     add_compile_options(-ffp-model=strict)
 endif()
 
-add_compile_definitions(
-    SDL_MAIN_HANDLED
-    _DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR # Microsoft wtf?
-    _CRT_SECURE_NO_WARNINGS)
+if (ANDROID)
+    # SDL's Android entry point must be exported as SDL_main for SDLActivity.
+    add_compile_definitions(_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR _CRT_SECURE_NO_WARNINGS)
+else()
+    add_compile_definitions(SDL_MAIN_HANDLED _DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR _CRT_SECURE_NO_WARNINGS)
+endif()
 
 set(FIVEINVADER_PRECOMPILED_HEADERS
     "stdafx.h"
@@ -395,6 +397,9 @@ elseif (APPLE)
     add_custom_target(CopyMoltenVK DEPENDS ${MVK_ICD_DST} ${MVK_DYLIB_DST})
     add_dependencies(CopyMoltenVK MoltenVK)
     add_dependencies(FiveInvader CopyMoltenVK)
+elseif (ANDROID)
+    add_library(FiveInvader SHARED ${FIVEINVADER_CXX_SOURCES})
+    set_target_properties(FiveInvader PROPERTIES OUTPUT_NAME "main")
 else()
     add_executable(FiveInvader ${FIVEINVADER_CXX_SOURCES})
 endif()
@@ -443,6 +448,10 @@ if (WIN32)
         winmm
         windowsapp
     )
+endif()
+
+if (ANDROID)
+    target_link_libraries(FiveInvader PRIVATE android log)
 endif()
 
 target_link_libraries(FiveInvader PRIVATE

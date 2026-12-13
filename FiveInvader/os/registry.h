@@ -11,7 +11,9 @@ namespace os::registry
     bool WriteValue(const std::string_view& name, const T& data);
 }
 
-#if _WIN32
+#if defined(__ANDROID__)
+#include <os/android/registry_android.inl>
+#elif _WIN32
 #include <os/win32/registry_win32.inl>
 #elif defined(__linux__)
 #include <os/linux/registry_linux.inl>
