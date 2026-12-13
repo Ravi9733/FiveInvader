@@ -19,10 +19,12 @@ This branch is the Android bring-up workstream for FiveInvader. It is not yet a 
 
 - Add and validate the Android Gradle project, manifest, and SDLActivity packaging.
 - Cross-compile and link every native dependency with the Android NDK. Current dependency configuration still needs Android-specific validation; Native File Dialog Extended explicitly excludes Android, and the current CMake dependency list still includes it.
-- Replace or disable desktop-only services for Android where no Android implementation exists (including native file dialogs and the current CURL/update-check path).
+- Validate Android update checks and network dependencies (CURL is still linked for update checks).
+- Android installer currently accepts an explicit shared-storage path instead of the desktop native file dialog; Android Storage Access Framework integration remains future work.
 - Restore the required external resource tree. The repository's `FiveInvaderResources` path is not present as a checked-in resource directory.
 - Supply the project-required GTA V Xbox 360 executable at `FiveInvaderLib/private/default.xex`; it is intentionally excluded from Git.
 - Verify the host-side XenonRecomp ExternalProject and the complete native target compile for `arm64-v8a`.
+- Verify Android installer path entry, storage permissions, update-check URL opening, and SDL activity lifecycle on a physical device.
 - Validate SDL Android lifecycle, Vulkan surface/swapchain creation, input, audio, storage, and sustained rendering on a physical device.
 - Confirm the game reaches an actual playable state. An installable launcher APK alone is not gameplay support.
 
