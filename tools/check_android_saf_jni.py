@@ -19,8 +19,8 @@ checks = {
     ),
     "C++ exported JNI callback": re.search(
         r'Java_io_github_ravi9733_fiveinvader_FiveInvaderActivity_nativeOnSafResult\s*'
-        r"\(\s*JNIEnv\s*\*\s*\w+\s*,\s*jclass\s*,"
-        r"\s*jstring\s+\w+\s*,\s*jboolean\s+\w+\s*,"
+        r"\(\s*JNIEnv\s*\*\s*\w+\s*,\s*jclass(?:\s+\w+)?\s*,"
+        r"\s*jstring\s+\w+\s*,\s*jboolean(?:\s+\w+)?\s*,"
         r"\s*jstring\s+\w+\s*\)",
         cpp,
     ),
