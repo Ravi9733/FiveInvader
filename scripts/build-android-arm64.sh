@@ -23,8 +23,17 @@ fi
 [[ -n "$ANDROID_NDK_HOME" ]] || fail "Set ANDROID_NDK_HOME, or install an NDK under ANDROID_SDK_ROOT/ndk (ANDROID_HOME is also supported)."
 [[ -d "$ANDROID_NDK_HOME" ]] || fail "Android NDK directory does not exist: $ANDROID_NDK_HOME"
 export ANDROID_NDK_HOME
+ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+if [[ -z "$ANDROID_SDK_ROOT" && "$(basename "$(dirname "$ANDROID_NDK_HOME")")" == "ndk" ]]; then
+  ANDROID_SDK_ROOT="$(dirname "$(dirname "$ANDROID_NDK_HOME")")"
+fi
+if [[ -n "$ANDROID_SDK_ROOT" ]]; then
+  export ANDROID_SDK_ROOT
+  export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+fi
 TOOLCHAIN="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake"
 [[ -f "$TOOLCHAIN" ]] || fail "Android NDK toolchain not found: $TOOLCHAIN"
+[[ -n "$ANDROID_SDK_ROOT" && -d "$ANDROID_SDK_ROOT/platforms" ]] || fail "Android SDK root/platforms not found. Set ANDROID_SDK_ROOT or ANDROID_HOME."
 
 # This fork has .gitmodules entries whose gitlink records are absent from its
 # tree. Fetch only the dependencies needed by the Android build.
