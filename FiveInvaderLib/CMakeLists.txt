@@ -23,6 +23,9 @@ set(FIVEINVADER_PPC_RECOMPILED_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/ppc/ppc_recomp_shared.h"
 )
 
+# XenonRecomp emits one ppc_recomp.N.cpp file per 256 functions.
+# GTA V patch scripts are tied to this exact 374-chunk translation layout;
+# validate the generated count and required patch targets before compiling.
 foreach(i RANGE 0 373)
     list(APPEND FIVEINVADER_PPC_RECOMPILED_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/ppc/ppc_recomp.${i}.cpp")
 endforeach()
@@ -48,6 +51,7 @@ add_custom_command(
         "${CMAKE_CURRENT_SOURCE_DIR}/../tools/patch_ppc_case_blocks.py"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tools/patch_ppc_xml_switch.py"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tools/patch_ppc_allocator_guards.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tools/validate_gta5_ppc_generation.py"
         ${FIVEINVADER_XENON_RECOMP_TARGET}
         "${CMAKE_CURRENT_SOURCE_DIR}/private/default.xex"
         "${CMAKE_CURRENT_SOURCE_DIR}/config/GTA5.toml"
