@@ -47,6 +47,8 @@ add_custom_command(
         python3 "${CMAKE_CURRENT_SOURCE_DIR}/../tools/patch_ppc_xml_switch.py" "${CMAKE_CURRENT_SOURCE_DIR}/ppc"
     COMMAND
         python3 "${CMAKE_CURRENT_SOURCE_DIR}/../tools/patch_ppc_allocator_guards.py"
+    COMMAND
+        python3 "${CMAKE_CURRENT_SOURCE_DIR}/../tools/validate_gta5_ppc_generation.py" --ppc-dir "${CMAKE_CURRENT_SOURCE_DIR}/ppc"
     DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/../tools/patch_ppc_case_blocks.py"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tools/patch_ppc_xml_switch.py"
