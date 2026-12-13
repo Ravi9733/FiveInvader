@@ -54,17 +54,20 @@ def audit(root: Path) -> dict:
     missing = [p for p in REQUIRED_RESOURCES
                if not (resource_root / p).is_file()
                or (resource_root / p).stat().st_size == 0]
+    xex_present = xex.is_file() and xex.stat().st_size >= 4
+    xex_magic_ok = xex_present and xex.open("rb").read(4) == b"XEX2"
     return {
         "xex": {
             "path": "FiveInvaderLib/private/default.xex",
-            "present": xex.is_file() and xex.stat().st_size > 0,
+            "present": xex_present,
+            "xex2_magic": xex_magic_ok,
             "size": xex.stat().st_size if xex.is_file() else 0,
         },
         "resource_root_present": resource_root.is_dir(),
         "required_resource_count": len(REQUIRED_RESOURCES),
         "present_resource_count": len(REQUIRED_RESOURCES) - len(missing),
         "missing_resources": missing,
-        "ready": xex.is_file() and xex.stat().st_size > 0 and not missing,
+        "ready": xex_magic_ok and not missing,
     }
 
 
@@ -78,7 +81,7 @@ def main() -> int:
         print(json.dumps(result, indent=2))
     else:
         print("GTA V Android private-input audit")
-        print(f"XEX2 staged: {'yes' if result['xex']['present'] else 'NO'}")
+        print(f"XEX2 staged: {'yes' if result['xex']['xex2_magic'] else 'NO (missing or invalid XEX2 magic)'}")
         print(f"Resources present: {result['present_resource_count']}/{result['required_resource_count']}")
         if not result["resource_root_present"]:
             print("Resource directory missing: FiveInvaderResources/")
