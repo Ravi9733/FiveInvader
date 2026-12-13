@@ -1,0 +1,50 @@
+name: Android packaging scaffold
+
+on:
+  push:
+    branches:
+      - android-arm64-port
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-scaffold:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Fetch SDL2 Java activity and resources
+        run: |
+          mkdir -p thirdparty
+          git clone --depth 1 --branch SDL2 https://github.com/libsdl-org/SDL.git thirdparty/SDL
+
+      - name: Validate build scripts and metadata
+        run: |
+          bash -n scripts/build-android-arm64.sh
+          python3 -m py_compile tools/run_dxc.py
+          python3 -m json.tool CMakePresets.json >/dev/null
+          python3 -m json.tool vcpkg.json >/dev/null
+
+      - name: Compile Android Java and resources
+        run: |
+          gradle --no-daemon -p android-app :app:processDebugResources :app:compileDebugJavaWithJavac
