@@ -17,13 +17,13 @@ This branch is the Android bring-up workstream for FiveInvader. It is not yet a 
 
 ## Blocking work
 
-- Add and validate the Android Gradle project, manifest, and SDLActivity packaging.
-- Cross-compile and link every native dependency with the Android NDK. Current dependency configuration still needs Android-specific validation; Native File Dialog Extended explicitly excludes Android, and the current CMake dependency list still includes it.
+- Validate the new Android Gradle project, manifest, and SDLActivity packaging on a real Android build.
+- Cross-compile and link every native dependency with the Android NDK. The build script now fetches missing submodule checkouts, uses the vcpkg `arm64-android` triplet, and loads host-side XenonRecomp/XenosRecomp tools separately; this configuration is not yet build-verified.
 - Validate Android update checks and network dependencies (CURL is still linked for update checks).
 - Android installer currently accepts an explicit shared-storage path instead of the desktop native file dialog; Android Storage Access Framework integration remains future work.
-- Restore the required external resource tree. The repository's `FiveInvaderResources` path is not present as a checked-in resource directory.
+- Supply the GTA V-specific `FiveInvaderResources` tree. The checked-in `SanRecompResources` symlink points to MarathonRecompResources, which does not provide the GTA V installer logos/assets required by this target.
 - Supply the project-required GTA V Xbox 360 executable at `FiveInvaderLib/private/default.xex`; it is intentionally excluded from Git.
-- Verify the host-side XenonRecomp ExternalProject and the complete native target compile for `arm64-v8a`.
+- Verify the host-side XenonRecomp ExternalProject, ARM64 DXC launcher, and complete native target compile for `arm64-v8a`.
 - Verify Android installer path entry, storage permissions, update-check URL opening, and SDL activity lifecycle on a physical device.
 - Validate SDL Android lifecycle, Vulkan surface/swapchain creation, input, audio, storage, and sustained rendering on a physical device.
 - Confirm the game reaches an actual playable state. An installable launcher APK alone is not gameplay support.
@@ -32,13 +32,15 @@ This branch is the Android bring-up workstream for FiveInvader. It is not yet a 
 
 No Android Gradle build, NDK link, APK install, or physical-device runtime test has passed yet. Do not describe this branch as APK-ready or game-ready until those checks succeed.
 
-## Native build entry point
+## Android build and packaging entry point
 
-On a Linux host with CMake, Ninja, Python 3, and the Android NDK installed:
+On a Linux host with CMake, Ninja, Python 3, Git, Gradle, Android SDK, and the Android NDK installed:
 
 ```sh
 export ANDROID_NDK_HOME=/absolute/path/to/android-ndk
 bash scripts/build-android-arm64.sh
 ```
 
-The script checks required submodules and the locally supplied `default.xex` before configuring the `android-arm64` CMake preset. Android configuration builds XenonRecomp for the host separately, then builds the target shared library for `arm64-v8a`. It does not package an APK. The native dependency list still has known Android-incompatible components, so the script is an entry point rather than a verified successful build. Do not put proprietary game executables or extracted game assets in the public repository.
+The script fetches required submodules whose gitlink entries are absent from this fork, selects SDL2 branches, bootstraps vcpkg, and selects the ARM64 host DXC binary when building on AArch64. It then requires the user's local `default.xex` and the missing GTA V-specific resource tree, builds `libmain.so`, stages SDL2 and the NDK C++ runtime, and invokes the Gradle debug APK task.
+
+The Android Gradle project reuses SDL2's Java activity and resources from the SDL2 checkout. This is packaging scaffolding only: neither the native build nor APK assembly has been verified yet. Android storage access still needs a Storage Access Framework implementation and physical-device validation. Do not put proprietary game executables or extracted game assets in the public repository.
