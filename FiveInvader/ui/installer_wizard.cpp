@@ -2018,7 +2018,7 @@ static void PickerCheckResults()
 
     if (!g_currentPickerResults.empty() && ParseSourcePaths(g_currentPickerResults))
     {
-        g_pickerTutorialCleared[g_pickerTutorialFolderMode] = true;
+        g_pickerTutorialCleared[g_currentPickerFolderMode] = true;
     }
 
     g_currentPickerResultsReady = false;
