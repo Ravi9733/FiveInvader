@@ -127,6 +127,11 @@ do
   [[ -s "$RESOURCE_ROOT/$resource" ]] || fail "Required project resource is missing: FiveInvaderResources/$resource"
 done
 
+python3 - <<'PY'
+import ctypes.util
+if not ctypes.util.find_library("zstd"):
+    raise SystemExit("Host libzstd is required for resource embedding; install libzstd1.")
+PY
 python3 tools/patch_plume_android.py
 python3 tools/patch_ffmpeg_android.py
 cmake --preset android-arm64
