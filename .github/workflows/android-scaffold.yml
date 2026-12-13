@@ -53,4 +53,15 @@ jobs:
 
       - name: Compile Android Java and resources
         run: |
-          gradle --no-daemon -p android-app :app:processDebugResources :app:compileDebugJavaWithJavac
+          # Retry transient repository throttling (for example Maven Central HTTP 429).
+          for attempt in 1 2 3; do
+            if gradle --no-daemon --max-workers=2 -p android-app :app:processDebugResources :app:compileDebugJavaWithJavac; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle dependency/build attempt $attempt failed; retrying after backoff."
+              sleep $((attempt * 20))
+            fi
+          done
+          echo "Android scaffold compilation failed after 3 attempts."
+          exit 1
