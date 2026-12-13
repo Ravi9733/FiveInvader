@@ -51,6 +51,11 @@ TOOLCHAIN="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake"
 # bootstrapping vcpkg. The audit is local-only and never uploads game data.
 AUDIT_ARGS=()
 if [[ -n "${FIVEINVADER_RESOURCES_DIR:-}" ]]; then
+  # Resolve relative paths once against the repository root so the Python
+  # audit and CMake (whose source directory is FiveInvader/) use the same
+  # resource directory.
+  FIVEINVADER_RESOURCES_DIR="$(python3 -c 'import os, sys; p=sys.argv[1]; root=sys.argv[2]; print(os.path.abspath(p if os.path.isabs(p) else os.path.join(root, p)))' "$FIVEINVADER_RESOURCES_DIR" "$ROOT")"
+  export FIVEINVADER_RESOURCES_DIR
   [[ -d "$FIVEINVADER_RESOURCES_DIR" ]] || fail "FIVEINVADER_RESOURCES_DIR does not exist: $FIVEINVADER_RESOURCES_DIR"
   AUDIT_ARGS+=(--resources-dir "$FIVEINVADER_RESOURCES_DIR")
 fi
