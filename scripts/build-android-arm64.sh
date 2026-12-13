@@ -89,13 +89,40 @@ XEX="$ROOT/FiveInvaderLib/private/default.xex"
 RESOURCE_ROOT="$ROOT/FiveInvaderResources"
 [[ -d "$RESOURCE_ROOT" ]] || fail "FiveInvaderResources is missing. The repository's SanRecompResources symlink points to Marathon resources, not the GTA V-specific files expected by this target."
 for resource in \
+  bc_diff/button_bc_diff.bin \
   font/im_font_atlas.bin \
   font/im_font_atlas.dds \
-  images/game_icon.bmp \
+  images/achievements_menu/trophy.dds \
+  images/common/button_window.dds \
+  images/common/controller.dds \
+  images/common/libertyrecomp.dds \
+  images/common/kbm.dds \
+  images/common/main_menu1.dds \
+  images/common/main_menu7.dds \
+  images/common/main_menu8.dds \
+  images/common/main_menu9.dds \
+  images/common/arrow.dds \
+  images/common/window.dds \
+  images/common/select_arrow.dds \
   images/installer/gta5_logo.dds \
   images/installer/DLC/tlad_logo.dds \
   images/installer/DLC/tbogt_logo.dds \
-  music/installer.ogg
+  images/installer/install_001.dds \
+  images/installer/install_002.dds \
+  images/installer/install_003.dds \
+  images/installer/install_004.dds \
+  images/installer/install_005.dds \
+  images/installer/install_006.dds \
+  images/installer/install_007.dds \
+  images/installer/install_008.dds \
+  images/game_icon.bmp \
+  music/installer.ogg \
+  sounds/window_open.ogg \
+  sounds/window_close.ogg \
+  sounds/cursor2.ogg \
+  sounds/deside.ogg \
+  sounds/move.ogg \
+  sounds/main_deside.ogg
 do
   [[ -s "$RESOURCE_ROOT/$resource" ]] || fail "Required project resource is missing: FiveInvaderResources/$resource"
 done
