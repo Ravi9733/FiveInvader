@@ -50,6 +50,7 @@ TOOLCHAIN="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake"
 # Audit every private game input before cloning large dependencies or
 # bootstrapping vcpkg. The audit is local-only and never uploads game data.
 python3 "$ROOT/tools/check_gta5_android_inputs.py" || fail "GTA V private inputs are incomplete; see the full audit above."
+python3 "$ROOT/tools/check_gta5_recomp_config.py" || fail "GTA V XenonRecomp configuration is invalid."
 
 # This fork has .gitmodules entries whose gitlink records are absent from its
 # tree. Fetch only the dependencies needed by the Android build.
