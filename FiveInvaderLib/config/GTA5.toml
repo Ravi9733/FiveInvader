@@ -35,13 +35,11 @@ non_volatile_as_local = false
 # Recompiler Performance & Memory Tuning (for Large Executables)
 # =============================================================================
 # GTA V default.xex has >26MB decompressed .text; balanced chunking is required
-verbose = true                       # Output progress notifications
-progress_every = 500                 # Log progress every 500 recompiled functions
-skip_auto_discovery = false          # Scan .pdata and branch targets
-cpp_chunk_functions = 128            # Number of functions emitted per .cpp chunk
-disable_identical_file_check = true  # Bypass file diffing to conserve host RAM
-use_lightweight_analysis = true      # Minimize AST footprint during translation
-max_functions_in_memory = 500        # Memory cap during analysis passes
+# XenonRecomp currently fixes its generated C++ chunk size at 256 functions.
+# Chunk sizing, memory caps, progress frequency and analysis-mode options are
+# not consumed by its TOML loader and must not be set here.
+# The Android CMake target and GTA V patch scripts are pinned to 374 chunks;
+# validate generated output before native compilation.
 
 # =============================================================================
 # Register Save/Restore Helper Addresses (GTA V Xbox 360)
