@@ -43,6 +43,11 @@ jobs:
           python3 -m py_compile tools/run_dxc.py tools/file_to_c_android.py tools/patch_plume_android.py tools/patch_ffmpeg_android.py
           python3 -m json.tool CMakePresets.json >/dev/null
           python3 -m json.tool vcpkg.json >/dev/null
+          temp_dir="$(mktemp -d)"
+          printf 'FiveInvader Android resource test' > "$temp_dir/input.bin"
+          python3 tools/file_to_c_android.py "$temp_dir/input.bin" g_test_resource zstd "$temp_dir/resource.c" "$temp_dir/resource.h"
+          cc -c "$temp_dir/resource.c" -o "$temp_dir/resource.o"
+          grep -q 'g_test_resource_uncompressed_size' "$temp_dir/resource.h"
 
       - name: Compile Android Java and resources
         run: |
