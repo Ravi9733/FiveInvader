@@ -127,6 +127,7 @@ do
   [[ -s "$RESOURCE_ROOT/$resource" ]] || fail "Required project resource is missing: FiveInvaderResources/$resource"
 done
 
+python3 tools/patch_plume_android.py
 cmake --preset android-arm64
 cmake --build --preset android-arm64 --target FiveInvader
 
