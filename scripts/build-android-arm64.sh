@@ -60,6 +60,25 @@ if [[ -n "${FIVEINVADER_RESOURCES_DIR:-}" ]]; then
   AUDIT_ARGS+=(--resources-dir "$FIVEINVADER_RESOURCES_DIR")
 fi
 python3 "$ROOT/tools/check_gta5_android_inputs.py" --root "$ROOT" "${AUDIT_ARGS[@]}" || fail "GTA V private inputs are incomplete; see the full audit above."
+
+# Confirm that the staged XEX2 belongs to GTA V, not merely that it has an
+# XEX2 header. xex2ool info reads metadata without modifying the private file.
+XEX2OOL_BIN="${XEX2OOL:-xex2ool}"
+command -v "$XEX2OOL_BIN" >/dev/null 2>&1 || fail "xex2ool is required to verify GTA V Title ID 545408A7. Set XEX2OOL to its executable path."
+XEX_INFO="$(mktemp)"
+if ! "$XEX2OOL_BIN" info "$ROOT/FiveInvaderLib/private/default.xex" >"$XEX_INFO" 2>&1; then
+  cat "$XEX_INFO" >&2
+  rm -f "$XEX_INFO"
+  fail "xex2ool could not read the staged XEX2 metadata."
+fi
+if ! grep -Eiq '545408a7|0x545408a7' "$XEX_INFO"; then
+  cat "$XEX_INFO" >&2
+  rm -f "$XEX_INFO"
+  fail "Staged XEX2 does not identify GTA V Title ID 545408A7."
+fi
+rm -f "$XEX_INFO"
+printf 'GTA V XEX2 Title ID: 545408A7 (verified)\\n'
+
 python3 "$ROOT/tools/check_gta5_recomp_config.py" || fail "GTA V XenonRecomp configuration is invalid."
 
 # This fork has .gitmodules entries whose gitlink records are absent from its
