@@ -24,7 +24,7 @@ This branch is the Android bring-up workstream for FiveInvader. It is not yet a 
 - Cross-compile and link every native dependency with the Android NDK. The build script now fetches missing submodule checkouts, uses the vcpkg `arm64-android` triplet, loads host-side XenonRecomp/XenosRecomp tools separately, and switches FFmpeg from incompatible glibc prebuilts to the Android vcpkg package; this configuration is not yet build-verified.
 - Validate Android update checks and network dependencies (CURL is still linked for update checks).
 - Android installer now opens the Storage Access Framework for source files and folders. Single-file selections are held open and exposed to native readers through seekable `/proc/self/fd` links (no multi-gigabyte copy); folder selection resolves local primary shared-storage folders to filesystem paths and requests All files access only when the user chooses a folder. Non-primary/cloud folder providers remain unsupported by the native filesystem bridge; manual path entry remains available.
-- Supply the GTA V-specific `FiveInvaderResources` tree. The checked-in `SanRecompResources` symlink points to MarathonRecompResources, which does not provide the GTA V installer logos/assets required by this target.
+- Supply a verified, legitimate GTA V UI resource pack. The build now accepts an external local resource directory via `FIVEINVADER_RESOURCES_DIR` (audit + CMake), but no verified GTA V pack source is included; `SanRecompResources` points to MarathonRecompResources and is not a substitute. See [GTA5_ANDROID_RESOURCES.md](GTA5_ANDROID_RESOURCES.md).
 - Supply the project-required GTA V Xbox 360 executable at `FiveInvaderLib/private/default.xex`; it is intentionally excluded from Git.
 - Verify the host-side XenonRecomp ExternalProject, ARM64 DXC launcher, and complete native target compile for `arm64-v8a`. The GTA V config is now checked against options actually consumed by XenonRecomp; generated output is checked for 374 contiguous chunks and required patch-target functions before native compilation.
 - Verify SAF file selection (including a large ISO), SAF folder selection with All files access, cancellation/error handling, Android installer parsing, update-check URL opening, and SDL activity lifecycle on a physical device.
@@ -45,6 +45,7 @@ On a Linux host with CMake, Ninja, Python 3, Git, Gradle, Android SDK, and the A
 
 ```sh
 export ANDROID_NDK_HOME=/absolute/path/to/android-ndk
+export FIVEINVADER_RESOURCES_DIR=/absolute/path/to/FiveInvaderResources  # optional override
 bash scripts/build-android-arm64.sh
 ```
 
