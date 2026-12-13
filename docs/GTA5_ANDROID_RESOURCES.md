@@ -14,6 +14,6 @@ python3 tools/check_gta5_android_inputs.py --resources-dir "$FIVEINVADER_RESOURC
 bash scripts/build-android-arm64.sh
 ```
 
-The build script passes this directory to both the local input audit and CMake. Without the environment variable, the default remains the repository-adjacent `FiveInvaderResources/` directory. The equivalent CMake cache option is `-DFIVEINVADER_RESOURCES_DIR=/absolute/path/to/FiveInvaderResources`.
+The build script passes this directory to both the local input audit and CMake. Relative values are resolved against the repository root once, so both tools use the same directory. Without the environment variable, the default remains the repository-adjacent `FiveInvaderResources/` directory. The equivalent CMake cache option is `-DFIVEINVADER_RESOURCES_DIR=/absolute/path/to/FiveInvaderResources`.
 
 Do not rename unrelated assets to satisfy the manifest, use MarathonRecomp artwork as GTA V artwork, or commit proprietary game files/assets to this public repository. The audit checks presence, non-zero size, and basic DDS/BMP/Ogg file signatures; it does not prove visual correctness, that textures belong to GTA V, or asset licensing. A verified, legitimate source for the GTA V-specific pack is still required before the native Android build can proceed.
