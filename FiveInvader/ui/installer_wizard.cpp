@@ -1,6 +1,8 @@
 #include "installer_wizard.h"
 
+#ifndef __ANDROID__
 #include <nfd.h>
+#endif
 
 #include <apu/embedded_player.h>
 #include <install/installer.h>
@@ -155,6 +157,9 @@ static bool g_pickerTutorialTriggered = false;
 static bool g_pickerTutorialFolderMode = false;
 static bool g_currentPickerVisible = false;
 static bool g_currentPickerFolderMode = false;
+#ifdef __ANDROID__
+static char g_androidPickerPath[1024] = "/sdcard/Download";
+#endif
 static int g_currentMessageResult = -1;
 static ImVec2 g_joypadAxis = {};
 static int g_currentCursorIndex = -1;
@@ -972,6 +977,7 @@ static void DrawProgressBar(float progressRatio)
     drawList->AddRectFilledMultiColor(sliderMin, sliderMax, sliderColor0, sliderColor0, sliderColor1, sliderColor1);
 }
 
+#ifndef __ANDROID__
 static bool ConvertPathSet(const nfdpathset_t *pathSet, std::list<std::filesystem::path> &filePaths)
 {
     nfdpathsetsize_t pathSetCount = 0;
@@ -1045,6 +1051,37 @@ static void PickerStart(bool folderMode) {
     else
         g_currentPickerThread = std::make_unique<std::thread>(PickerThreadProcess);
 }
+
+
+#else
+static void PickerStart(bool folderMode)
+{
+    if (g_currentPickerThread != nullptr)
+    {
+        g_currentPickerThread->join();
+        g_currentPickerThread.reset();
+    }
+
+    g_currentPickerResults.clear();
+    g_currentPickerFolderMode = folderMode;
+    g_currentPickerResultsReady = false;
+    g_currentPickerVisible = true;
+
+    // Android uses an explicit shared-storage path instead of the desktop NFD dialog.
+    // The user can paste a path to an extracted game folder or a game/DLC file.
+    std::filesystem::path selectedPath(g_androidPickerPath);
+    std::error_code ec;
+    if (!selectedPath.empty() && std::filesystem::exists(selectedPath, ec))
+    {
+        g_currentPickerResults.push_back(selectedPath);
+    }
+    else
+    {
+        g_currentPickerErrorMessage = "Path not found. Enter a valid Android storage path.";
+    }
+    g_currentPickerResultsReady = true;
+}
+#endif
 
 static void PickerShow(bool folderMode)
 {
@@ -1180,6 +1217,33 @@ static void DrawSourcePickers()
         {
             PickerShow(true);
         }
+#ifdef __ANDROID__
+        ImGui::SetNextWindowPos(ImVec2(Scale(24), Scale(24)), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(ImGui::GetIO().DisplaySize.x - Scale(48), 0), ImGuiCond_Always);
+        if (ImGui::Begin("Android game storage path", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse))
+        {
+            ImGui::TextWrapped("Enter the full path to your extracted GTA V game folder or selected DLC file.");
+            ImGui::SetNextItemWidth(-1.0f);
+            ImGui::InputText("##android_game_path", g_androidPickerPath, sizeof(g_androidPickerPath));
+            if (ImGui::Button("Use this path"))
+            {
+                std::list<std::filesystem::path> androidPaths;
+                std::filesystem::path selectedPath(g_androidPickerPath);
+                std::error_code pathError;
+                if (!selectedPath.empty() && std::filesystem::exists(selectedPath, pathError))
+                {
+                    androidPaths.push_back(selectedPath);
+                    ParseSourcePaths(androidPaths);
+                }
+                else
+                {
+                    g_currentMessagePrompt = "Path not found. Check the path and Android storage permission.";
+                    g_currentMessagePromptConfirmation = false;
+                }
+            }
+        }
+        ImGui::End();
+#endif
     }
 }
 
