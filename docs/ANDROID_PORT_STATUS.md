@@ -31,7 +31,7 @@ This branch is the Android bring-up workstream for FiveInvader. It is not yet a 
 
 ## Verification state
 
-No Android Gradle build, NDK link, APK install, or physical-device runtime test has passed yet. Do not describe this branch as APK-ready or game-ready until those checks succeed.
+The CI scaffold has passed Android Java/resource compilation and host resource-embedder checks. A full native NDK link, Gradle APK assembly with the native libraries, APK install, and physical-device runtime test have not passed. Do not describe this branch as APK-ready or game-ready until those checks succeed.
 
 ## Android build and packaging entry point
 
