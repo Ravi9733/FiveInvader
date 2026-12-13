@@ -11,6 +11,8 @@ import json
 import os
 from pathlib import Path
 
+RESOURCE_MAGIC = {".dds": b"DDS ", ".bmp": b"BM", ".ogg": b"OggS"}
+
 REQUIRED_RESOURCES = (
     "bc_diff/button_bc_diff.bin",
     "font/im_font_atlas.bin",
@@ -54,9 +56,16 @@ def audit(root: Path, resources_dir: Path | None = None) -> dict:
     resource_root = (resources_dir or Path(os.environ.get("FIVEINVADER_RESOURCES_DIR", root / "FiveInvaderResources"))).expanduser()
     if not resource_root.is_absolute():
         resource_root = (Path.cwd() / resource_root).resolve()
-    missing = [p for p in REQUIRED_RESOURCES
-               if not (resource_root / p).is_file()
-               or (resource_root / p).stat().st_size == 0]
+    missing = []
+    invalid = []
+    for relative in REQUIRED_RESOURCES:
+        path = resource_root / relative
+        if not path.is_file() or path.stat().st_size == 0:
+            missing.append(relative)
+            continue
+        expected_magic = RESOURCE_MAGIC.get(path.suffix.lower())
+        if expected_magic and path.open("rb").read(len(expected_magic)) != expected_magic:
+            invalid.append(relative)
     xex_present = xex.is_file() and xex.stat().st_size >= 4
     xex_magic_ok = xex_present and xex.open("rb").read(4) == b"XEX2"
     return {
@@ -70,7 +79,8 @@ def audit(root: Path, resources_dir: Path | None = None) -> dict:
         "required_resource_count": len(REQUIRED_RESOURCES),
         "present_resource_count": len(REQUIRED_RESOURCES) - len(missing),
         "missing_resources": missing,
-        "ready": xex_magic_ok and not missing,
+        "invalid_resources": invalid,
+        "ready": xex_magic_ok and not missing and not invalid,
     }
 
 
@@ -89,11 +99,15 @@ def main() -> int:
         print(f"XEX2 staged: {'yes' if result['xex']['xex2_magic'] else 'NO (missing or invalid XEX2 magic)'}")
         print(f"Resources present: {result['present_resource_count']}/{result['required_resource_count']}")
         if not result["resource_root_present"]:
-            print("Resource directory missing: FiveInvaderResources/")
+            print(f"Resource directory missing: {resource_root}/")
         if result["missing_resources"]:
             print("Missing or empty resources:")
             for path in result["missing_resources"]:
-                print(f"  - FiveInvaderResources/{path}")
+                print(f"  - {resource_root}/{path}")
+        if result["invalid_resources"]:
+            print("Invalid resource file signatures:")
+            for path in result["invalid_resources"]:
+                print(f"  - {resource_root}/{path}")
         print("Input audit: " + ("READY" if result["ready"] else "BLOCKED"))
     return 0 if result["ready"] else 1
 
