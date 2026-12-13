@@ -12,10 +12,5 @@
         "freetype",
         "curl",
         "protobuf"
-    ],
-    "vcpkg-configuration": {
-        "overlay-triplets": [
-            "vcpkg/triplets"
-        ]
-    }
+    ]
 }
