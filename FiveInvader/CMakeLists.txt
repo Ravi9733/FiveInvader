@@ -460,7 +460,7 @@ target_link_libraries(FiveInvader PRIVATE
     msdf-atlas-gen::msdf-atlas-gen
     o1heap
     XenonUtils
-    SDL2::SDL2-static
+    SDL2::SDL2
     SDL2_mixer
     tomlplusplus::tomlplusplus
     FiveInvaderLib
