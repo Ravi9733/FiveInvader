@@ -42,7 +42,49 @@ for path in "${required[@]}"; do
     continue
   fi
 
-  module_key="$(git config -f .gitmodules --get-regexp '^submodule\\..*\\.path$' | awk -v wanted="$path" '$2 == wanted { print $1; exit }' || true)"
+  module_key="$(git config -f .gitmodules --get-regexp '^submodule\..*\.path | awk -v wanted="$path" '$2 == wanted { print $1; exit }' || true)"
+  [[ -n "$module_key" ]] || fail "No .gitmodules entry exists for required dependency: $path"
+  module_name="${module_key#submodule.}"
+  module_name="${module_name%.path}"
+  module_url="$(git config -f .gitmodules --get "submodule.${module_name}.url" || true)"
+  [[ -n "$module_url" ]] || fail "No URL is configured for dependency: $path"
+
+  mkdir -p "$(dirname "$path")"
+  if [[ -d "$path" ]] && [[ -n "$(find "$path" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
+    fail "Dependency path exists but is not initialized as a git checkout: $path"
+  fi
+  printf 'Fetching %s from %s...\n' "$path" "$module_url"
+  git clone --depth 1 --recurse-submodules "$module_url" "$path" || fail "Failed to fetch dependency: $path"
+done
+
+# The default DXC submodule branch contains x64 binaries only. Use the
+# AArch64 Linux DXC binary on ARM64 hosts that build this Android target.
+DXC_DIR="$ROOT/tools/XenosRecomp/thirdparty/dxc-bin"
+case "$(uname -m)" in
+  aarch64|arm64)
+    if [[ -e "$DXC_DIR/.git" ]]; then
+      git -C "$DXC_DIR" fetch --depth=1 origin test/arm64-dxc
+      git -C "$DXC_DIR" checkout --detach FETCH_HEAD
+    fi
+    ;;
+esac
+
+if [[ ! -x "$ROOT/thirdparty/vcpkg/vcpkg" ]]; then
+  [[ -f "$ROOT/thirdparty/vcpkg/bootstrap-vcpkg.sh" ]] || fail "vcpkg bootstrap script is missing."
+  (cd "$ROOT/thirdparty/vcpkg" && ./bootstrap-vcpkg.sh -disableMetrics)
+fi
+
+XEX="$ROOT/FiveInvaderLib/private/default.xex"
+[[ -s "$XEX" ]] || fail "Required local GTA V Xbox 360 executable missing: $XEX (do not commit or upload it)."
+
+if [[ ! -d "$ROOT/FiveInvaderResources" ]]; then
+  printf 'WARNING: FiveInvaderResources is absent; verify resource requirements before expecting a complete game build.\n' >&2
+fi
+
+cmake --preset android-arm64
+cmake --build --preset android-arm64 --target FiveInvader
+printf '\nNative ARM64 library build completed. This script does not create an APK.\n'
+ | awk -v wanted="$path" '$2 == wanted { print $1; exit }' || true)"
   [[ -n "$module_key" ]] || fail "No .gitmodules entry exists for required dependency: $path"
   module_name="${module_key#submodule.}"
   module_name="${module_name%.path}"
