@@ -49,7 +49,6 @@ if (ANDROID)
 
     add_executable(XenonRecompHost IMPORTED GLOBAL)
     set_target_properties(XenonRecompHost PROPERTIES IMPORTED_LOCATION "${FIVEINVADER_HOST_XENON_EXE}")
-    add_dependencies(XenonRecompHost FiveInvaderHostXenonRecomp)
 else()
     add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/XenonRecomp")
     add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/XenosRecomp")
