@@ -27,6 +27,11 @@ if (ANDROID)
     # from the default build; the host executable is built separately below.
     add_subdirectory("${FIVEINVADER_HOST_XENON_SOURCE}" "${CMAKE_BINARY_DIR}/android-tools/XenonRecomp" EXCLUDE_FROM_ALL)
 
+    # XenosRecomp's subproject supplies zstd and the host DXC tool used to
+    # compile HLSL into SPIR-V. The recompiler executable itself stays excluded.
+    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/XenosRecomp" "${CMAKE_BINARY_DIR}/android-tools/XenosRecomp" EXCLUDE_FROM_ALL)
+    set(DIRECTX_DXC_TOOL "python3;${CMAKE_SOURCE_DIR}/tools/run_dxc.py" CACHE STRING "Host DXC launcher" FORCE)
+
     ExternalProject_Add(FiveInvaderHostXenonRecomp
         SOURCE_DIR "${FIVEINVADER_HOST_XENON_SOURCE}"
         BINARY_DIR "${FIVEINVADER_HOST_XENON_BUILD}"
