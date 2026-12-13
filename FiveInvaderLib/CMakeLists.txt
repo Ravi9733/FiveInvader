@@ -27,11 +27,17 @@ foreach(i RANGE 0 373)
     list(APPEND FIVEINVADER_PPC_RECOMPILED_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/ppc/ppc_recomp.${i}.cpp")
 endforeach()
 
+if (ANDROID)
+    set(FIVEINVADER_XENON_RECOMP_TARGET XenonRecompHost)
+else()
+    set(FIVEINVADER_XENON_RECOMP_TARGET XenonRecomp)
+endif()
+
 add_custom_command(
     OUTPUT
         ${FIVEINVADER_PPC_RECOMPILED_SOURCES}
     COMMAND
-        $<TARGET_FILE:XenonRecomp> "${CMAKE_CURRENT_SOURCE_DIR}/config/GTA5.toml" "${FIVEINVADER_TOOLS_ROOT}/XenonRecomp/XenonUtils/ppc_context.h"
+        $<TARGET_FILE:${FIVEINVADER_XENON_RECOMP_TARGET}> "${CMAKE_CURRENT_SOURCE_DIR}/config/GTA5.toml" "${FIVEINVADER_TOOLS_ROOT}/XenonRecomp/XenonUtils/ppc_context.h"
     COMMAND
         python3 "${CMAKE_CURRENT_SOURCE_DIR}/../tools/patch_ppc_case_blocks.py" "${CMAKE_CURRENT_SOURCE_DIR}/ppc"
     COMMAND
@@ -42,7 +48,7 @@ add_custom_command(
         "${CMAKE_CURRENT_SOURCE_DIR}/../tools/patch_ppc_case_blocks.py"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tools/patch_ppc_xml_switch.py"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tools/patch_ppc_allocator_guards.py"
-        XenonRecomp
+        ${FIVEINVADER_XENON_RECOMP_TARGET}
         "${CMAKE_CURRENT_SOURCE_DIR}/private/default.xex"
         "${CMAKE_CURRENT_SOURCE_DIR}/config/GTA5.toml"
         "${CMAKE_CURRENT_SOURCE_DIR}/config/GTA5_switch_tables.toml"
