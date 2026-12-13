@@ -25,14 +25,14 @@ class AndroidResourcePreflightTests(unittest.TestCase):
                      checked_resources=("foo.bin", "bar.dds"),
                      audit_before_fetch=True):
         cmake = "".join(
-            f'SOURCE_FILE "${{RESOURCES_SOURCE_PATH}}/{name}"\\n'
+            f'SOURCE_FILE "${{RESOURCES_SOURCE_PATH}}/{name}"\n'
             for name in cmake_resources
         )
-        manifest = "REQUIRED_RESOURCES = (\\n" + "".join(
-            f'    "{name}",\\n' for name in checked_resources
-        ) + ")\\n"
-        audit_call = 'python3 "$ROOT/tools/check_gta5_android_inputs.py"\\n'
-        fetch = "for path in \\\\n  dependency \\\\ndo\\n  :\\ndone\\n"
+        manifest = "REQUIRED_RESOURCES = (\n" + "".join(
+            f'    "{name}",\n' for name in checked_resources
+        ) + ")\n"
+        audit_call = 'python3 "$ROOT/tools/check_gta5_android_inputs.py"\n'
+        fetch = "for path in " + chr(92) + "\n  dependency\n"
         build = audit_call + fetch if audit_before_fetch else fetch + audit_call
         (self.root / "FiveInvader/CMakeLists.txt").write_text(cmake, encoding="utf-8")
         (self.root / "tools/check_gta5_android_inputs.py").write_text(manifest, encoding="utf-8")
