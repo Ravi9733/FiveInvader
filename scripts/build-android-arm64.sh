@@ -49,7 +49,12 @@ TOOLCHAIN="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake"
 
 # Audit every private game input before cloning large dependencies or
 # bootstrapping vcpkg. The audit is local-only and never uploads game data.
-python3 "$ROOT/tools/check_gta5_android_inputs.py" || fail "GTA V private inputs are incomplete; see the full audit above."
+AUDIT_ARGS=()
+if [[ -n "${FIVEINVADER_RESOURCES_DIR:-}" ]]; then
+  [[ -d "$FIVEINVADER_RESOURCES_DIR" ]] || fail "FIVEINVADER_RESOURCES_DIR does not exist: $FIVEINVADER_RESOURCES_DIR"
+  AUDIT_ARGS+=(--resources-dir "$FIVEINVADER_RESOURCES_DIR")
+fi
+python3 "$ROOT/tools/check_gta5_android_inputs.py" --root "$ROOT" "${AUDIT_ARGS[@]}" || fail "GTA V private inputs are incomplete; see the full audit above."
 python3 "$ROOT/tools/check_gta5_recomp_config.py" || fail "GTA V XenonRecomp configuration is invalid."
 
 # This fork has .gitmodules entries whose gitlink records are absent from its
@@ -133,7 +138,11 @@ if not ctypes.util.find_library("zstd"):
 PY
 python3 tools/patch_plume_android.py
 python3 tools/patch_ffmpeg_android.py
-cmake --preset android-arm64
+CMAKE_CONFIGURE_ARGS=()
+if [[ -n "${FIVEINVADER_RESOURCES_DIR:-}" ]]; then
+  CMAKE_CONFIGURE_ARGS+=("-DFIVEINVADER_RESOURCES_DIR=$FIVEINVADER_RESOURCES_DIR")
+fi
+cmake --preset android-arm64 "${CMAKE_CONFIGURE_ARGS[@]}"
 cmake --build --preset android-arm64 --target FiveInvader
 
 BUILD_DIR="$ROOT/out/build/android-arm64"
