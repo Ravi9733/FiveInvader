@@ -45,7 +45,8 @@ jobs:
           python3 tools/test_android_elf_dependencies.py
           python3 tools/test_android_resource_preflight.py
           python3 tools/test_prepare_gta5_xex.py
-          python3 tools/test_gta5_android_inputs.py\n          python3 tools/test_gta5_recomp_config.py
+          python3 tools/test_gta5_android_inputs.py
+          python3 tools/test_gta5_recomp_config.py
           python3 tools/test_gta5_ppc_generation.py
           python3 tools/check_android_saf_jni.py
           python3 tools/check_android_resource_preflight.py
