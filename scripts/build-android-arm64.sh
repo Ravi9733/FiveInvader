@@ -95,8 +95,15 @@ printf '\nNative ARM64 library build completed. This script does not create an A
   if [[ -d "$path" ]] && [[ -n "$(find "$path" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
     fail "Dependency path exists but is not initialized as a git checkout: $path"
   fi
+  clone_args=(--depth 1 --recurse-submodules)
+  case "$path" in
+    thirdparty/SDL|thirdparty/SDL_mixer)
+      # The codebase links SDL2 APIs; the repositories' default branches are SDL3.
+      clone_args+=(--branch SDL2)
+      ;;
+  esac
   printf 'Fetching %s from %s...\\n' "$path" "$module_url"
-  git clone --depth 1 --recurse-submodules "$module_url" "$path" || fail "Failed to fetch dependency: $path"
+  git clone "${clone_args[@]}" "$module_url" "$path" || fail "Failed to fetch dependency: $path"
 done
 
 # The default DXC submodule branch contains x64 binaries only. Use the
