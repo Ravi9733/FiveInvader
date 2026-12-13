@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Tests for the local-only GTA V Android input audit."""
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SCRIPT = Path(__file__).resolve().with_name("check_gta5_android_inputs.py")
+
+
+class InputAuditTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.resources = self.root / "FiveInvaderResources"
+
+    def run_audit(self):
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), "--root", str(self.root)],
+            text=True, capture_output=True, check=False,
+        )
+
+    def stage_all(self):
+        xex = self.root / "FiveInvaderLib/private/default.xex"
+        xex.parent.mkdir(parents=True)
+        xex.write_bytes(b"XEX2-private-test-fixture")
+        from check_gta5_android_inputs import REQUIRED_RESOURCES
+        for relative in REQUIRED_RESOURCES:
+            path = self.resources / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"test-resource")
+
+    def test_reports_all_missing_inputs(self):
+        result = self.run_audit()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("XEX2 staged: NO", result.stdout)
+        self.assertIn("images/installer/gta5_logo.dds", result.stdout)
+        self.assertIn("Input audit: BLOCKED", result.stdout)
+
+    def test_complete_local_inputs_pass(self):
+        self.stage_all()
+        result = self.run_audit()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Input audit: READY", result.stdout)
+
+    def test_empty_resource_is_missing(self):
+        self.stage_all()
+        from check_gta5_android_inputs import REQUIRED_RESOURCES
+        (self.resources / REQUIRED_RESOURCES[0]).write_bytes(b"")
+        result = self.run_audit()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(REQUIRED_RESOURCES[0], result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
