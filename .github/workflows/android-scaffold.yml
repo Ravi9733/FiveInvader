@@ -44,7 +44,9 @@ jobs:
           python3 -m py_compile tools/run_dxc.py tools/file_to_c_android.py tools/patch_plume_android.py tools/patch_ffmpeg_android.py tools/check_android_elf_dependencies.py tools/check_android_saf_jni.py tools/check_android_resource_preflight.py tools/test_android_elf_dependencies.py tools/test_android_resource_preflight.py tools/test_prepare_gta5_xex.py tools/check_gta5_recomp_config.py tools/test_gta5_recomp_config.py tools/validate_gta5_ppc_generation.py tools/test_gta5_ppc_generation.py
           python3 tools/test_android_elf_dependencies.py
           python3 tools/test_android_resource_preflight.py
-          python3 tools/test_prepare_gta5_xex.py\n          python3 tools/test_gta5_recomp_config.py\n          python3 tools/test_gta5_ppc_generation.py
+          python3 tools/test_prepare_gta5_xex.py
+          python3 tools/test_gta5_recomp_config.py
+          python3 tools/test_gta5_ppc_generation.py
           python3 tools/check_android_saf_jni.py
           python3 tools/check_android_resource_preflight.py
           python3 -m json.tool CMakePresets.json >/dev/null
