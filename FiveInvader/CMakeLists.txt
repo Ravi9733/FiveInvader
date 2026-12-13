@@ -458,7 +458,6 @@ target_link_libraries(FiveInvader PRIVATE
     fmt::fmt
     libzstd_static
     msdf-atlas-gen::msdf-atlas-gen
-    nfd::nfd
     o1heap
     XenonUtils
     SDL2::SDL2-static
@@ -470,6 +469,10 @@ target_link_libraries(FiveInvader PRIVATE
     plume
     GameNetworkingSockets::static
 )
+
+if (NOT ANDROID)
+    target_link_libraries(FiveInvader PRIVATE nfd::nfd)
+endif()
 
 target_link_libraries(FiveInvader PRIVATE ffmpeg)
 
