@@ -10,7 +10,7 @@ if (ANDROID)
 
     set(FIVEINVADER_HOST_XENON_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/XenonRecomp")
     set(FIVEINVADER_HOST_XENON_BUILD "${CMAKE_BINARY_DIR}/host-tools/XenonRecomp")
-    set(FIVEINVADER_HOST_XENON_EXE "${FIVEINVADER_HOST_XENON_BUILD}/XenonRecomp${CMAKE_EXECUTABLE_SUFFIX}")
+    set(FIVEINVADER_HOST_XENON_EXE "${FIVEINVADER_HOST_XENON_BUILD}/XenonRecomp/XenonRecomp${CMAKE_EXECUTABLE_SUFFIX}")
 
     if (NOT EXISTS "${FIVEINVADER_HOST_XENON_SOURCE}/CMakeLists.txt")
         message(FATAL_ERROR "XenonRecomp submodule is missing. Run git submodule update --init --recursive.")
@@ -21,6 +21,11 @@ if (ANDROID)
 
     set(_xenon_host_flags
         "-DXENON_RECOMP_CONFIG_FILE_PATH=\\\"${CMAKE_SOURCE_DIR}/FiveInvaderLib/config/GTA5.toml\\\" -DXENON_RECOMP_HEADER_FILE_PATH=\\\"${FIVEINVADER_HOST_XENON_SOURCE}/XenonUtils/ppc_context.h\\\"")
+
+    # Add the subproject to this build so XenonUtils and its dependencies are
+    # compiled for Android. Its XenonRecomp executable is deliberately excluded
+    # from the default build; the host executable is built separately below.
+    add_subdirectory("${FIVEINVADER_HOST_XENON_SOURCE}" "${CMAKE_BINARY_DIR}/android-tools/XenonRecomp" EXCLUDE_FROM_ALL)
 
     ExternalProject_Add(FiveInvaderHostXenonRecomp
         SOURCE_DIR "${FIVEINVADER_HOST_XENON_SOURCE}"
@@ -37,9 +42,9 @@ if (ANDROID)
         USES_TERMINAL_BUILD TRUE
     )
 
-    add_executable(XenonRecomp IMPORTED GLOBAL)
-    set_target_properties(XenonRecomp PROPERTIES IMPORTED_LOCATION "${FIVEINVADER_HOST_XENON_EXE}")
-    add_dependencies(XenonRecomp FiveInvaderHostXenonRecomp)
+    add_executable(XenonRecompHost IMPORTED GLOBAL)
+    set_target_properties(XenonRecompHost PROPERTIES IMPORTED_LOCATION "${FIVEINVADER_HOST_XENON_EXE}")
+    add_dependencies(XenonRecompHost FiveInvaderHostXenonRecomp)
 else()
     add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/XenonRecomp")
     add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/XenosRecomp")
